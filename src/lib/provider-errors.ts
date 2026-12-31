@@ -1,3 +1,5 @@
+import { ProviderUrlError } from "@/lib/provider-network";
+
 /**
  * Turn provider HTTP failures into user-facing messages.
  * Never echo API keys. Truncate and strip sensitive-looking strings.
@@ -111,6 +113,10 @@ export function humanizeCaughtError(
     }
   }
 
+  if (err instanceof ProviderUrlError) {
+    return `Provider URL rejected: ${err.message}`;
+  }
+
   if (err && typeof err === "object" && "status" in err && "body" in err) {
     const pe = err as { status: number; body: string; message?: string };
     return humanizeProviderFailure({
@@ -135,10 +141,6 @@ export function humanizeCaughtError(
 
   if (/fetch failed|ECONNREFUSED|ENOTFOUND|network|Failed to fetch/i.test(msg)) {
     return humanizeProviderFailure({ status: 0, body: msg, stage });
-  }
-
-  if (/Invalid provider base URL|not allowed|must be http/i.test(msg)) {
-    return `Provider URL rejected: ${msg}`;
   }
 
   return redactSecrets(msg) || "Analysis failed. Retry.";

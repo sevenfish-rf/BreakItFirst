@@ -5,7 +5,6 @@ import { appendFeedbackEvent } from "@/lib/feedback-store";
 import {
   checkRateLimit,
   getClientIp,
-  getSessionId,
   rateLimitHeaders,
 } from "@/lib/rate-limit";
 
@@ -20,7 +19,7 @@ export const dynamic = "force-dynamic";
  * Anyone who can reach the app can POST a verdict, so the numbers it collects
  * are *unauthenticated signal*, not an audited ballot: treat a shift in the
  * ratio as a prompt to go read reports, never as a metric to defend. Three
- * walls limit the damage: a 20/min rate limit per ip+session, a 4 KB body cap,
+ * walls limit the damage: a 20/min rate limit per ip, a 4 KB body cap,
  * and a hard file-size cap in the store. What it cannot stop is a determined
  * ballot-stuffer; if this ever informs a decision that matters, the fix is
  * signing the report id at generation time, not a bigger rate limit.
@@ -33,9 +32,8 @@ const MAX_BODY_BYTES = 4096;
 
 export async function POST(request: Request) {
   const ip = getClientIp(request);
-  const sessionId = getSessionId(request);
 
-  const limitResult = checkRateLimit({ ip, sessionId, route: "feedback" });
+  const limitResult = checkRateLimit({ ip, route: "feedback" });
   if (!limitResult.allowed) {
     return NextResponse.json(
       {

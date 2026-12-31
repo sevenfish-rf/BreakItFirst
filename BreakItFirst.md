@@ -101,7 +101,7 @@ docs/05-doc-audit.md	Doc ↔ code drift audit
 eval/README.md	Eval harness
 Configuration notes
 Provider presets: OpenAI, OpenRouter, Ollama (http://127.0.0.1:11434/v1), custom
-Rate limits (in-memory): analyze ~8 / 15 min per IP+session; models ~40 / min
+Rate limits (in-memory): analyze ~8 / 15 min per IP; models ~40 / min
 No database in MVP — analysis is session-ephemeral unless the user copies it
 Privacy: API keys are not written to a backend store; treat the app host as a proxy you control
 Full configuration details: docs/02-develop.md

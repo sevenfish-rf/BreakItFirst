@@ -9,7 +9,6 @@ import { MAX_BASE_URL_LENGTH, MAX_MODEL_ID_LENGTH } from "@/lib/input-validation
 import {
   checkRateLimit,
   getClientIp,
-  getSessionId,
   rateLimitHeaders,
 } from "@/lib/rate-limit";
 
@@ -25,11 +24,9 @@ type Body = {
 
 export async function POST(request: Request) {
   const ip = getClientIp(request);
-  const sessionId = getSessionId(request);
 
   const limitResult = checkRateLimit({
     ip,
-    sessionId,
     route: "models",
   });
 

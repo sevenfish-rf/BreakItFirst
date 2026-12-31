@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
 import {
   completeJobFailure,
@@ -49,9 +50,12 @@ type AnalyzeBody = {
 export async function POST(request: Request) {
   const ip = getClientIp(request);
   const sessionId = getSessionId(request);
-  const strict = isStrictMode({ ip, sessionId });
-  /** One running job per browser session (single-flight). */
-  const sessionKey = `${ip}::${sessionId || "anon"}`;
+  const strict = isStrictMode({ ip });
+  /**
+   * One running job per browser session (single-flight). Without a session id
+   * there is nothing to reconnect to, so such callers never share a job.
+   */
+  const sessionKey = `${ip}::${sessionId ?? randomUUID()}`;
 
   let body: AnalyzeBody;
   try {
@@ -85,7 +89,6 @@ export async function POST(request: Request) {
 
   const limitResult = checkRateLimit({
     ip,
-    sessionId,
     route: "analyze",
     strict,
     cost: deepAnalysis ? 2 : 1,
