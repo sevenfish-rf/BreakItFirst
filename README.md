@@ -77,6 +77,7 @@ Open [http://localhost:3000](http://localhost:3000).
 | `npm run build` / `npm start` | Production |
 | `npm run lint` | ESLint |
 | `npm run smoke:session` | Jobs + history smoke (no API key) |
+| `npm run smoke:guards` | Rate limit + provider URL guard smoke (no API key) |
 | `npm run eval:assert-sample` | Schema assertions (no API key) |
 | `npm run eval:baseline` | Golden set via `BIF_*` env |
 | `npm run eval:compare` | Diff two baseline runs (⚠ scores from the old 34-pt rubric are not comparable to the current 48/52) |
@@ -140,7 +141,9 @@ docs/              00-index · 01-product · 02-develop · 03-quality-gap · 04-
 ## Configuration notes
 
 - **Presets:** OpenAI, OpenRouter, Ollama (`http://127.0.0.1:11434/v1`), custom  
-- **Rate limits (in-memory):** 8 analyze slots / 15 min (Deep = **2** slots); 2 slots / 15 min in strict mode after 3× `not_analyzable` within 1 h; models 40 / min  
+- **Rate limits (in-memory):** 8 analyze slots / 15 min (Deep = **2** slots); 2 slots / 15 min in strict mode after 3× `not_analyzable` within 1 h; models 40 / min. Counted **per IP**, not per session  
+- **Behind a reverse proxy:** set `BIF_TRUSTED_PROXY_HOPS` to the number of proxies (Vercel is detected). Unset, all visitors share one limit  
+- **Local providers (Ollama, LAN):** allowed in `npm run dev`, blocked in production. Running `npm start` on your own computer? Set `BIF_ALLOW_PRIVATE_PROVIDERS=1`; never set it on a public server  
 - **API `maxDuration`:** 300s on `/api/analyze` and `/api/analyze/status`; **30s** on `/api/models`  
 - **Jobs:** process memory + `.breakitfirst-jobs/` disk; not multi-instance  
 - **Reports:** browser localStorage (not server DB)  

@@ -1,4 +1,9 @@
 import { humanizeCaughtError } from "@/lib/provider-errors";
+import {
+  assertSafeBaseUrl,
+  providerFetch,
+  ProviderUrlError,
+} from "@/lib/provider-network";
 
 export type ChatMessage = {
   role: "system" | "user" | "assistant";
@@ -75,62 +80,6 @@ class UnusableResponseError extends Error {
     this.name = "UnusableResponseError";
     this.code = code;
   }
-}
-
-/**
- * Normalize user-provided base URL to an OpenAI-compatible root
- * (…/v1), without a trailing slash.
- */
-export function normalizeBaseUrl(raw: string): string {
-  let url = raw.trim().replace(/\/+$/, "");
-  url = url.replace(/\/chat\/completions$/i, "");
-  url = url.replace(/\/responses$/i, "");
-  url = url.replace(/\/models$/i, "");
-  return url.replace(/\/+$/, "");
-}
-
-/**
- * SSRF guard for BYOK. Allows public https, localhost, and private LAN
- * (common for Ollama / vLLM / LiteLLM). Still blocks cloud metadata.
- */
-export function assertSafeBaseUrl(raw: string): string {
-  const normalized = normalizeBaseUrl(raw);
-  let parsed: URL;
-  try {
-    parsed = new URL(normalized);
-  } catch {
-    throw new Error("Invalid provider base URL");
-  }
-
-  if (parsed.protocol !== "https:" && parsed.protocol !== "http:") {
-    throw new Error("Provider base URL must be http(s)");
-  }
-
-  const host = parsed.hostname.toLowerCase();
-  const isLocal =
-    host === "localhost" || host === "127.0.0.1" || host === "[::1]";
-
-  // Cloud metadata / link-local — always block
-  if (
-    host === "169.254.169.254" ||
-    host === "metadata.google.internal" ||
-    (host.endsWith(".internal") && host.includes("metadata"))
-  ) {
-    throw new Error("Provider base URL host is not allowed");
-  }
-
-  // http only for local / private networks
-  const isPrivateIp =
-    /^10\./.test(host) ||
-    /^192\.168\./.test(host) ||
-    /^172\.(1[6-9]|2\d|3[0-1])\./.test(host) ||
-    /^100\.(6[4-9]|[7-9]\d|1[0-2]\d)\./.test(host); // CGNAT-ish
-
-  if (parsed.protocol === "http:" && !isLocal && !isPrivateIp) {
-    throw new Error("HTTP is only allowed for localhost / private LAN providers");
-  }
-
-  return normalized;
 }
 
 function extractTextFromContent(content: unknown): string | null {
@@ -418,7 +367,7 @@ async function postJson(
   signal?: AbortSignal,
 ): Promise<{ ok: true; json: unknown } | { ok: false; status: number; body: string }> {
   try {
-    const res = await fetch(url, {
+    const res = await providerFetch(url, {
       method: "POST",
       headers,
       body: JSON.stringify(body),
@@ -429,6 +378,8 @@ async function postJson(
     }
     return { ok: false, status: res.status, body: await res.text() };
   } catch (err) {
+    // Policy rejection: no request variant can fix it
+    if (err instanceof ProviderUrlError) throw err;
     if (isAbortError(err)) {
       return {
         ok: false,
@@ -667,9 +618,9 @@ export async function listProviderModels(params: {
   const baseUrl = assertSafeBaseUrl(params.baseUrl);
   const headers = authHeaders(params.apiKey);
 
-  let res: Response;
+  let res: Awaited<ReturnType<typeof providerFetch>>;
   try {
-    res = await fetch(`${baseUrl}/models`, {
+    res = await providerFetch(`${baseUrl}/models`, {
       method: "GET",
       headers,
       signal: params.signal,
@@ -722,7 +673,7 @@ export async function listProviderModels(params: {
   if (ids.size === 0) {
     try {
       const ollamaBase = baseUrl.replace(/\/v1$/i, "");
-      const tagsRes = await fetch(`${ollamaBase}/api/tags`, {
+      const tagsRes = await providerFetch(`${ollamaBase}/api/tags`, {
         method: "GET",
         signal: params.signal,
       });
