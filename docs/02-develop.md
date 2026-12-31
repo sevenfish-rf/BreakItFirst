@@ -302,6 +302,7 @@ LLM:    Pass1 → Pass1.5 → Pass2 → Zod
 | Rate limit | `src/lib/rate-limit.ts` |
 | Provider URL guard | `src/lib/provider-network.ts` |
 | Input gate | `src/lib/input-validation.ts` |
+| Facts behind the SPOF | `src/lib/premises.ts` — checks each quoted fact against the submitted idea; `confidence-ceiling.ts` caps confidence on it |
 | Reader wording | `src/lib/display-vocabulary.ts` — the only place enums, categories and archetypes become words; renderers never print them raw |
 | Draft / report | `src/lib/draft.ts`, `report-storage.ts`, `report-markdown.ts` |
 | Trace (opt-in) | `src/lib/analysis-trace.ts` — `BIF_TRACE=1` → `.breakitfirst-traces/` |

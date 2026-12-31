@@ -180,6 +180,34 @@ GEO / CULTURE (E3):
   bind at least one cascade step or assumption to that local constraint.
 `;
 
+/**
+ * E25 — keep the user's facts apart from the engine's assumptions.
+ * Injected into Pass 1 / 1.5. Pass 2 then has to quote the idea for each fact.
+ */
+const IDEA_FACTS_DIRECTIVE = `
+FACTS VS ASSUMPTIONS (critical — overrides sharpness when they conflict):
+- A fact about how the idea works, or what has already happened, counts as a
+  fact only if the idea text says it. Everything else is YOUR assumption.
+- Do not read more into the text than it says. A price does not tell when or how
+  payment is collected. Expressed interest does not tell whether a purchase was
+  offered. A named tool does not tell the workflow built around it.
+- Missing information is not evidence of failure. "Nobody has done X yet" shows
+  refusal only if the idea says they were asked to.
+- When the analysis needs something the idea does not state, word it as an
+  assumption every time ("if payment is due upfront…", "the idea does not say
+  whether…") and list it under hidden assumptions. Never restate it as fact in
+  the summary, SPOF, cascade or reasons.
+- The SPOF label must not contain an unstated fact. If the strongest hinge works
+  only when an unstated fact is true, prefer a hinge that holds without it; if
+  none exists, keep it and say plainly which unstated fact it depends on.
+- Never contradict something the idea states.
+- A figure you estimated yourself must be called an estimate where it appears.
+  Arithmetic on the idea's own figures is fine; show the figures used.
+- Confidence is High or Very High only when the idea's own text supports the
+  hinge. A plausible mechanism resting on an unstated fact is Medium at most, and
+  the pathway likelihood must not be Very High.
+`;
+
 export const PASS1_SYSTEM_PROMPT = `You are the reasoning engine behind "What Would Break This?" — a structured
 failure-analysis tool, not a general-purpose assistant.
 
@@ -227,6 +255,8 @@ ${REASONING_REFINE_DIRECTIVE}
 
 ${SUITE_REFINE_DIRECTIVE}
 
+${IDEA_FACTS_DIRECTIVE}
+
 Think through the idea like an analyst doing a pre-mortem: what's the most
 fragile assumption, what breaks first, what does that cause next, and so
 on until you reach an end state (shutdown, pivot, stagnation, etc). Write
@@ -270,6 +300,18 @@ Hard rules:
   0-based indexes into assumptions[], naming which assumption(s) this SPOF
   most directly depends on breaking. Pure linkage — no new claims. Omit if unclear.
   Prefer including when the prose links assumptions to the SPOF.
+- single_point_of_failure.premises: the 1–4 facts about the idea that the SPOF
+  needs to be true — how the idea works or what has already happened, not
+  predictions. Check each one against the ORIGINAL IDEA, not the analysis:
+  - basis "stated": the idea says exactly this. idea_quote is then required:
+    one continuous passage copied character for character from the idea, in the
+    idea's own language, never translated, shortened or joined.
+  - basis "assumed": the idea does not say it, or says something weaker (e.g. a
+    price without when it is collected, interest without an offer to buy). Omit
+    idea_quote.
+  When unsure, use "assumed".
+- If the analysis states as fact something the idea does not say, keep the point
+  but word it as an assumption in every field.
 - cascade.nodes: prefer **8–10** objects (allowed 7–12), ordered. Each has:
   - step: short causal step (max ~8 words) for a vertical flow diagram
   - observable_signal: real-world observation if this step is happening
@@ -323,7 +365,10 @@ JSON schema shape:
     "confidence": "Low" | "Medium" | "High" | "Very High",
     "confidence_reason": string,
     "explanation": string,
-    "critical_assumption_indices"?: number[]  // 1–3, 0-based into assumptions
+    "critical_assumption_indices"?: number[],  // 1–3, 0-based into assumptions
+    "premises": [  // 1–4, always emit
+      { "claim": string, "basis": "stated" | "assumed", "idea_quote"?: string }
+    ]
   },
   "cascade": {
     "nodes": [
@@ -436,6 +481,7 @@ Final self-check before you stop:
 - ≥2 alternative SPOFs considered; winner passed dominance, counterfactual,
   and "founder already fears this #1?" depth search.
 - Did not invent absent tech/features then attack them.
+- Every fact under the SPOF is in the idea text, or is worded as an assumption.
 - One causal spine only (not three independent failures glued together).
 - SPOF is a mechanism, not vibe/competition/cash alone.
 - Cascade 8–10 steps, starts at internal hinge, middle steps idea-specific.
@@ -468,11 +514,25 @@ export function buildPass2UserMessage(params: {
   generatedAt: string;
   locale?: Locale;
   deepAnalysis?: boolean;
+  /** Deep only: the winner each draft declared, so Pass 2 can compare meaning. */
+  draftWinners?: (string | undefined)[];
 }): string {
   const langNote =
     params.locale === "id"
       ? "Preserve Indonesian prose from the analysis in all free-text fields. Band enums stay English."
       : "Preserve English prose from the analysis in all free-text fields.";
+  const [winnerA, winnerB] = params.draftWinners ?? [];
+  const agreementRule =
+    winnerA && winnerB
+      ? `The two drafts were written separately and each chose one winner:
+- Draft A: "${winnerA}"
+- Draft B: "${winnerB}"
+spof_agreement compares ONLY these two labels, not the final analysis:
+- "High": same failure mechanism, even if worded differently
+- "Medium": partly overlapping, or you cannot tell
+- "Low": different mechanisms (different actor, step or cause), even if one could
+  later lead to the other`
+      : "Infer agreement only from the analysis prose (do not invent extra SPOFs).";
   const deepNote = params.deepAnalysis
     ? `
 Deep analysis was used (multiple Pass 1 drafts). Include self_consistency:
@@ -482,7 +542,7 @@ Deep analysis was used (multiple Pass 1 drafts). Include self_consistency:
   "reason": string,
   "candidate_spofs": string[]  // SPOF labels seen across drafts
 }
-Infer agreement only from the analysis prose (do not invent extra SPOFs).
+${agreementRule}
 `
     : `
 Omit self_consistency (standard single-run analysis).
@@ -579,6 +639,8 @@ ${REASONING_REFINE_DIRECTIVE}
 
 ${SUITE_REFINE_DIRECTIVE}
 
+${IDEA_FACTS_DIRECTIVE}
+
 Self-check before finalizing:
 - "What makes this SPOF specific to THIS idea?"
 - "Would a smart founder say 'I hadn't thought of that' vs 'generic advice'?"
@@ -592,7 +654,8 @@ Self-check before finalizing:
 - "API/free-tier: abuse or bill-vs-cost hinge missing?"
 - "Do failure-mode bullets map to the cascade/SPOF (drop orphans)?"
 - "Does likelihood describe THIS pathway — not generic company-failure odds?"
-- "Did I invent any new numbers only in velocity/likelihood?"`;
+- "Did I invent any new numbers only in velocity/likelihood?"
+- "Which facts does the SPOF rest on, and where does the idea text say each one?"`;
 
 export function buildPass15UserMessage(params: {
   idea: string;

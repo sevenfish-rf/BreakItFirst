@@ -2055,6 +2055,22 @@ html.dark .btn-tool--primary {
   overflow-wrap: anywhere;
 }
 
+/* E25 — facts under the SPOF: quoted from the idea, or assumed */
+.premises {
+  margin-top: 24px;
+}
+
+.premises-title {
+  font-size: 13.5px;
+  font-weight: 600;
+  margin-bottom: 10px;
+}
+
+.cand-tag.premise-tag--assumed {
+  color: var(--amber);
+  border-color: currentColor;
+}
+
 /* K3 — SPOF selection margin (winner vs runners-up), both modes */
 .spof-margin {
   margin-top: 28px;

@@ -27,8 +27,10 @@
  *      per-draft resilience scores to diff. Getting them means running Pass 2
  *      per draft, i.e. doubling the most expensive call.
  *   3. For the same lexical reason, two winners that do not match may still be
- *      one hinge in different words. That case is Medium ("not confirmed"), and
- *      Low only when Pass 2 itself also reported Low.
+ *      one hinge in different words. That case is Medium ("not confirmed").
+ *      It is Low when something separates them: Pass 2, shown both labels,
+ *      called them different mechanisms, or the report lists one draft's winner
+ *      as a rejected candidate that the other draft's winner does not match.
  * Every one of these is reported in `limits` and surfaced in the reason string,
  * so the number is never presented as more than it is.
  */
@@ -129,10 +131,12 @@ export function deriveSpofAgreement(params: {
   draftWinners: (string | undefined)[];
   /** Number of Pass 1 drafts that actually completed. */
   runs: number;
-  /** What Pass 2 claimed, reported when it disagrees with the derivation. */
+  /** `spof_candidates` labels the final report rejected as separate hinges. */
+  rejectedLabels?: string[];
+  /** Pass 2's comparison of the two draft winners. Can lower the level, never raise it. */
   modelClaim?: AgreementLevel;
 }): AgreementDerivation {
-  const { candidateSpofs, spofCandidateLabels, winnerComponent, draftWinners, runs, modelClaim } = params;
+  const { candidateSpofs, spofCandidateLabels, winnerComponent, draftWinners, runs, rejectedLabels = [], modelClaim } = params;
 
   const pool = [...candidateSpofs, ...spofCandidateLabels].map((s) => s.trim()).filter(Boolean);
   const groups = collapseParaphrases(pool);
@@ -144,6 +148,11 @@ export function deriveSpofAgreement(params: {
   const [winnerA, winnerB] = draftWinners.map((w) => w?.trim() || undefined);
   const draftsMatch =
     winnerA && winnerB ? sameHinge(winnerA, winnerB) : null;
+  const isSeparateCandidate = (own?: string, other?: string) =>
+    Boolean(own && other) &&
+    rejectedLabels.some((r) => sameHinge(r, own!) && !sameHinge(r, other!));
+  const separated =
+    isSeparateCandidate(winnerA, winnerB) || isSeparateCandidate(winnerB, winnerA);
   const winnerTraceable = [winnerA, winnerB].some(
     (w) => w !== undefined && sameHinge(w, winnerComponent),
   );
@@ -165,7 +174,7 @@ export function deriveSpofAgreement(params: {
       "at least one draft did not state its own winning hinge, so the drafts could not be compared";
   } else if (!draftsMatch) {
     const picks = `the drafts chose different hinges ("${winnerA}" and "${winnerB}")`;
-    if (modelClaim === "Low") {
+    if (modelClaim === "Low" || separated) {
       level = "Low";
       why = picks;
     } else {

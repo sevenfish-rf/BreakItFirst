@@ -650,7 +650,7 @@ Isi §1–§10 dibiarkan seperti saat ditulis; nomor baris di sana merujuk kode 
 | R7 | (A) satu baris sikap di akhir laporan dan ekspor |
 | R3 | aturan mekanis 1–4 + pindah widget; item selera tetap ditahan |
 | F0 | I1 dan I2 dibangun dulu |
-| F5/R6 | belum dikerjakan |
+| F5/R6 | sebagian: kesetiaan input (#11, #12) lewat E25 di `04-refine-backlog.md`. Glosarium bahasa (#13b) belum |
 
 **Angka I1 (string milik kita, layar / ekspor):** 47 / 71 sebelum, 12 / 12 sesudah.
 Sisanya disengaja: istilah teknis kecil di bawah judul Indonesia.

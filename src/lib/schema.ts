@@ -95,6 +95,18 @@ export const failureAnalysisSchema = z.object({
       .min(1)
       .max(3)
       .optional(),
+    /** E25 — a malformed list is dropped, never a reason to fail a paid run. */
+    premises: z
+      .array(
+        z.object({
+          claim: nonEmptyString,
+          basis: z.enum(["stated", "assumed"]).catch("assumed"),
+          idea_quote: optionalTrimmedString,
+        }),
+      )
+      .min(1)
+      .optional()
+      .catch(undefined),
   }),
   /**
    * Ranked SPOF candidates + why the winner beat the runners-up. Surfaced in

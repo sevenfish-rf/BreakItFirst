@@ -24,6 +24,7 @@
     "eval:traces": "tsx --tsconfig tsconfig.json eval/read-traces.ts",
     "eval:feedback": "tsx --tsconfig tsconfig.json eval/read-feedback.ts",
     "smoke:session": "tsx --tsconfig tsconfig.json scripts/smoke-session-resilience.ts",
+    "smoke:facts": "tsx --tsconfig tsconfig.json scripts/smoke-idea-facts.ts",
     "smoke:agreement": "tsx --tsconfig tsconfig.json scripts/smoke-spof-agreement.ts",
     "smoke:guards": "tsx --tsconfig tsconfig.json scripts/smoke-abuse-guards.ts"
   },
