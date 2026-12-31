@@ -8,13 +8,16 @@
  * sound" — `E19` measures the first (`scoreInputAdequacy`) but only warns.
  *
  * This module closes that: given the measured adequacy and the hinge text, it
- * returns the highest confidence the report is entitled to. Three rules, and the
- * lowest ceiling wins:
+ * returns the highest confidence the report is entitled to. The lowest ceiling
+ * wins:
  *
  *   1. thin input (<2 of 5 dimensions)          → at most Medium
  *   2. no pricing/revenue signal in the input,
  *      but the hinge is an economic one         → at most Medium
  *   3. not rich (<4 of 5 dimensions)            → at most High (blocks Very High)
+ *   4. a fact under the hinge is not in the idea (E25), or the model listed no
+ *      facts at all                             → at most Medium
+ *   5. two Deep drafts chose different hinges   → at most Medium
  *
  * Rule 2 is the one the dogfood evidence actually demands: a hinge about price,
  * margin, or take rate resting on an idea that never mentioned money is a hinge
@@ -30,7 +33,9 @@
  * rule would be a separate, arguable policy.
  */
 
+import { bandLabel } from "@/lib/display-vocabulary";
 import type { InputAdequacy } from "@/lib/input-validation";
+import type { SpofPremise } from "@/types/analysis";
 
 export type ConfidenceLevel = "Low" | "Medium" | "High" | "Very High";
 
@@ -62,7 +67,10 @@ export type CeilingRule =
   | "none"
   | "thin-input"
   | "economic-hinge-without-pricing"
-  | "not-rich-input";
+  | "not-rich-input"
+  | "unstated-premise"
+  | "no-premises"
+  | "drafts-disagree";
 
 export type CeilingDecision = {
   /** Highest confidence this report is entitled to claim. */
@@ -72,6 +80,8 @@ export type CeilingDecision = {
   from: ConfidenceLevel;
   to: ConfidenceLevel;
   rule: CeilingRule;
+  /** For "unstated-premise": the fact the idea never states. */
+  premise?: string;
 };
 
 /** Pure decision — no mutation, no I/O. The pipeline applies the result. */
@@ -80,11 +90,24 @@ export function decideConfidenceCeiling(params: {
   /** SPOF component + explanation, so the economic test sees the mechanism. */
   spofText: string;
   adequacy: InputAdequacy;
+  /** Already checked against the idea by `verifyPremises`. */
+  premises?: SpofPremise[];
+  /** Deep only: both drafts finished and chose different hinges. */
+  draftsDisagree?: boolean;
 }): CeilingDecision {
-  const { confidence, spofText, adequacy } = params;
+  const { confidence, spofText, adequacy, premises, draftsDisagree } = params;
+  const unstated = premises?.find((p) => p.basis === "assumed");
   const hasPricing = adequacy.dimensions.includes("pricing");
 
   const candidates: { ceiling: ConfidenceLevel; rule: CeilingRule }[] = [];
+  if (unstated) {
+    candidates.push({ ceiling: "Medium", rule: "unstated-premise" });
+  } else if (!premises?.length) {
+    candidates.push({ ceiling: "Medium", rule: "no-premises" });
+  }
+  if (draftsDisagree) {
+    candidates.push({ ceiling: "Medium", rule: "drafts-disagree" });
+  }
   if (adequacy.band === "thin") {
     candidates.push({ ceiling: "Medium", rule: "thin-input" });
   }
@@ -111,6 +134,7 @@ export function decideConfidenceCeiling(params: {
     from: confidence,
     to: applied ? best.ceiling : confidence,
     rule: applied ? best.rule : "none",
+    ...(applied && best.rule === "unstated-premise" ? { premise: unstated?.claim } : {}),
   };
 }
 
@@ -120,20 +144,30 @@ export function ceilingDisclosure(
   locale: "en" | "id",
 ): string {
   const { from, to, rule } = decision;
-  if (locale === "id") {
-    const why =
-      rule === "thin-input"
-        ? "ide ini memberi sedikit detail pembeda"
-        : rule === "economic-hinge-without-pricing"
-          ? "hinge ini bertumpu pada mekanisme harga/pendapatan yang tidak disebut di ide"
-          : "ide ini belum cukup kaya detail untuk keyakinan tertinggi";
-    return `Keyakinan diturunkan dari ${from} ke ${to} karena ${why}.`;
-  }
-  const why =
-    rule === "thin-input"
-      ? "this idea gave the engine little distinguishing detail"
-      : rule === "economic-hinge-without-pricing"
-        ? "this hinge rests on a pricing or revenue mechanism the idea never states"
-        : "this idea is not detailed enough to support the highest confidence";
-  return `Confidence lowered from ${from} to ${to} because ${why}.`;
+  const premise = decision.premise?.replace(/[.\s]+$/, "");
+  const id = locale === "id";
+  const why: Record<CeilingRule, string> = id
+    ? {
+        none: "",
+        "unstated-premise": `kesimpulan ini bergantung pada hal yang tidak tertulis di ide: "${premise}"`,
+        "no-premises": "laporan ini tidak menunjukkan fakta di ide yang mendukungnya",
+        "drafts-disagree": "dua draf terpisah memilih titik yang berbeda",
+        "thin-input": "ide ini memberi sedikit detail pembeda",
+        "economic-hinge-without-pricing":
+          "titik ini bertumpu pada mekanisme harga/pendapatan yang tidak disebut di ide",
+        "not-rich-input": "ide ini belum cukup kaya detail untuk keyakinan tertinggi",
+      }
+    : {
+        none: "",
+        "unstated-premise": `the conclusion depends on something the idea does not say: "${premise}"`,
+        "no-premises": "the report does not show which facts in the idea support it",
+        "drafts-disagree": "two separate drafts chose different hinges",
+        "thin-input": "this idea gave the engine little distinguishing detail",
+        "economic-hinge-without-pricing":
+          "this hinge rests on a pricing or revenue mechanism the idea never states",
+        "not-rich-input": "this idea is not detailed enough to support the highest confidence",
+      };
+  return id
+    ? `Keyakinan diturunkan dari ${bandLabel(from, locale)} ke ${bandLabel(to, locale)} karena ${why[rule]}.`
+    : `Confidence lowered from ${from} to ${to} because ${why[rule]}.`;
 }

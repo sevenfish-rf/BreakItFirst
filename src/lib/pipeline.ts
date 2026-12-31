@@ -22,6 +22,7 @@ import {
 } from "@/lib/schema";
 import type { Category } from "@/lib/categories";
 import { deriveSpofAgreement, splitDraftWinner } from "@/lib/agreement";
+import { verifyPremises } from "@/lib/premises";
 import {
   ceilingDisclosure,
   decideConfidenceCeiling,
@@ -130,6 +131,7 @@ async function callPass2Once(params: {
   generatedAt: string;
   locale: Locale;
   deepAnalysis: boolean;
+  draftWinners: (string | undefined)[];
   maxTokens: number;
   priorIssues?: string[];
 }): Promise<string> {
@@ -142,6 +144,7 @@ async function callPass2Once(params: {
     generatedAt,
     locale,
     deepAnalysis,
+    draftWinners,
     maxTokens,
     priorIssues,
   } = params;
@@ -153,6 +156,7 @@ async function callPass2Once(params: {
     generatedAt,
     locale,
     deepAnalysis,
+    draftWinners,
   });
 
   if (priorIssues && priorIssues.length > 0) {
@@ -472,6 +476,7 @@ export async function runFailureAnalysisPipeline(params: {
           generatedAt,
           locale,
           deepAnalysis,
+          draftWinners,
           maxTokens: pass2MaxTokens,
           priorIssues,
         }),
@@ -620,32 +625,14 @@ export async function runFailureAnalysisPipeline(params: {
       );
     }
 
-    // E20/N5 — measured input adequacy caps the confidence the report may claim.
-    // Post-processing, not a prompt rule: the model still argues its own
-    // confidence and we lower it, so the cap appends its reasoning rather than
-    // overwriting the model's. Closes the dogfood anomaly where a Standard run
-    // claimed Very High on an idea that never named a revenue mechanism.
+    // E25 — the model says which facts the SPOF rests on; we check its quotes.
     {
       const spof = analysis.single_point_of_failure;
-      const decision = decideConfidenceCeiling({
-        confidence: spof.confidence,
-        spofText: `${spof.component}. ${spof.explanation}`,
-        adequacy: inputAdequacy,
-      });
-      if (decision.applied) {
-        const disclosure = ceilingDisclosure(decision, locale);
+      if (spof.premises) {
         analysis.single_point_of_failure = {
           ...spof,
-          confidence: decision.to,
-          confidence_reason: `${spof.confidence_reason} ${disclosure}`.trim(),
+          premises: verifyPremises(spof.premises, idea),
         };
-        warnings.push(disclosure);
-        console.info("[pipeline] confidence ceiling applied", {
-          from: decision.from,
-          to: decision.to,
-          rule: decision.rule,
-          adequacy: inputAdequacy.band,
-        });
       }
     }
 
@@ -694,6 +681,7 @@ export async function runFailureAnalysisPipeline(params: {
       delete analysis.self_consistency;
     }
 
+    let draftsDisagree = false;
     // E22/N8 — derive spof_agreement from the candidate evidence instead of
     // trusting Pass 2's self-rating. High requires both drafts to have declared
     // the same winner, and at least two DISTINCT candidates considered. Only
@@ -705,6 +693,9 @@ export async function runFailureAnalysisPipeline(params: {
         candidateSpofs: sc.candidate_spofs ?? [],
         spofCandidateLabels: (analysis.spof_candidates ?? []).map((c) => c.label),
         winnerComponent: analysis.single_point_of_failure.component,
+        rejectedLabels: (analysis.spof_candidates ?? [])
+          .filter((c) => c.verdict === "rejected")
+          .map((c) => c.label),
         draftWinners,
         runs: pass1Runs,
         modelClaim: sc.spof_agreement,
@@ -715,6 +706,7 @@ export async function runFailureAnalysisPipeline(params: {
         spof_agreement: derived.level,
         reason: `${derived.reason} Limits: ${derived.limits.join("; ")}.`,
       };
+      draftsDisagree = pass1Runs >= 2 && derived.level === "Low";
       if (derived.level !== sc.spof_agreement) {
         warnings.push(
           `spof_agreement derived as ${derived.level} from ${derived.distinctCandidates} distinct candidate(s); Pass 2 had claimed ${sc.spof_agreement}`,
@@ -730,6 +722,38 @@ export async function runFailureAnalysisPipeline(params: {
         draftsMatch: derived.draftsMatch,
         winnerTraceable: derived.winnerTraceable,
       });
+    }
+
+    // E20/N5 — measured input adequacy, unstated facts and draft
+    // disagreement cap the confidence the report may claim.
+    // Post-processing, not a prompt rule: the model still argues its own
+    // confidence and we lower it, so the cap appends its reasoning rather than
+    // overwriting the model's. Closes the dogfood anomaly where a Standard run
+    // claimed Very High on an idea that never named a revenue mechanism.
+    {
+      const spof = analysis.single_point_of_failure;
+      const decision = decideConfidenceCeiling({
+        confidence: spof.confidence,
+        spofText: `${spof.component}. ${spof.explanation}`,
+        adequacy: inputAdequacy,
+        premises: spof.premises,
+        draftsDisagree,
+      });
+      if (decision.applied) {
+        const disclosure = ceilingDisclosure(decision, locale);
+        analysis.single_point_of_failure = {
+          ...spof,
+          confidence: decision.to,
+          confidence_reason: `${spof.confidence_reason} ${disclosure}`.trim(),
+        };
+        warnings.push(disclosure);
+        console.info("[pipeline] confidence ceiling applied", {
+          from: decision.from,
+          to: decision.to,
+          rule: decision.rule,
+          adequacy: inputAdequacy.band,
+        });
+      }
     }
 
     if (attempt > 0) {

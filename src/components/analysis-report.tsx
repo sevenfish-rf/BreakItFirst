@@ -68,6 +68,9 @@ const STR = {
     drafts: (n: number) => `${n} separate drafts`,
     agreement: "Draft agreement",
     reason: "Reason",
+    premisesTitle: "What this conclusion rests on",
+    premiseStated: "in your idea",
+    premiseAssumed: "AI assumption",
     marginTitle: "Why this hinge won",
     marginAside: "the runners-up, and why the winner beat them",
     winnerTag: "winner",
@@ -112,6 +115,9 @@ const STR = {
     drafts: (n: number) => `${n} draf terpisah`,
     agreement: "Kecocokan draf",
     reason: "Alasan",
+    premisesTitle: "Dasar kesimpulan ini",
+    premiseStated: "ada di idemu",
+    premiseAssumed: "asumsi AI",
     marginTitle: "Kenapa titik ini yang dipilih",
     marginAside: "kandidat lain, dan kenapa tidak dipilih",
     winnerTag: "dipilih",
@@ -614,6 +620,32 @@ export function AnalysisReport({
               </div>
             </div>
           </article>
+          {spof.premises?.length ? (
+            <div className="premises">
+              <p className="premises-title">{S.premisesTitle}</p>
+              <ul className="margin-list">
+                {spof.premises.map((p, i) => (
+                  <li className="cand-row" key={`${i}-${p.claim.slice(0, 24)}`}>
+                    <div className="cand-head">
+                      <span className="cand-label">{p.claim}</span>
+                      <span
+                        className={
+                          p.basis === "assumed"
+                            ? "cand-tag premise-tag--assumed"
+                            : "cand-tag"
+                        }
+                      >
+                        {p.basis === "stated" ? S.premiseStated : S.premiseAssumed}
+                      </span>
+                    </div>
+                    {p.idea_quote ? (
+                      <p className="cand-mech">&ldquo;{p.idea_quote}&rdquo;</p>
+                    ) : null}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
           {hasMargin ? (
             <div className="spof-margin">
               <SecHead

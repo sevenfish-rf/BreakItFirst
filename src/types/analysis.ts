@@ -55,6 +55,16 @@ export type RunProvenance = {
   pass1_runs: number;
 };
 
+/**
+ * E25 — a fact the SPOF depends on. "stated" only when `idea_quote` was found in
+ * the submitted idea (checked by the pipeline, see premises.ts).
+ */
+export type SpofPremise = {
+  claim: string;
+  basis: "stated" | "assumed";
+  idea_quote?: string;
+};
+
 export interface FailureAnalysis {
   meta: {
     idea_input: string;
@@ -81,6 +91,8 @@ export interface FailureAnalysis {
      * Optional; omit if model cannot link cleanly.
      */
     critical_assumption_indices?: number[];
+    /** Optional: reports saved before E25 have none. */
+    premises?: SpofPremise[];
   };
   /**
    * K3 — ranked SPOF candidates + why the winner beat the runners-up.

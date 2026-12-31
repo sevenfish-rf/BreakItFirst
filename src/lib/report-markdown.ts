@@ -135,6 +135,21 @@ export function analysisToMarkdown(
     lines.push("");
   }
 
+  if (spof.premises?.length) {
+    lines.push(h(3, id ? "Dasar kesimpulan ini" : "What this conclusion rests on"));
+    lines.push("");
+    for (const p of spof.premises) {
+      const source =
+        p.basis === "stated"
+          ? `${id ? "ada di idemu" : "in your idea"}: "${esc(p.idea_quote ?? "")}"`
+          : id
+            ? "asumsi AI, tidak ada di idemu"
+            : "AI assumption, not in your idea";
+      lines.push(`- ${esc(p.claim)} _(${source})_`);
+    }
+    lines.push("");
+  }
+
   // K3 — SPOF selection margin (both modes): winner vs runners-up
   if (a.spof_candidates && a.spof_candidates.some((c) => c.verdict === "rejected")) {
     lines.push(h(3, id ? "Kenapa titik ini yang dipilih" : "Why this hinge won"));

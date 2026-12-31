@@ -33,8 +33,11 @@ const draft = (winner: string) => `Draft prose.\n\nFINAL_SPOF: ${winner}`;
 
 const scenarios: Scenario[] = [
   { name: "same winner → High", drafts: [draft(OVERWRITE), draft(`**${OVERWRITE}**`)], claim: "High", expect: "High" },
-  { name: "different winners, model claims High → not High", drafts: [draft(OVERWRITE), draft(PRICING)], claim: "High", expect: "Medium" },
+  { name: "different winners, one rejected as separate → Low even if model claims High", drafts: [draft(OVERWRITE), draft(PRICING)], claim: "High", expect: "Low" },
   { name: "different winners, model concedes Low → Low", drafts: [draft(OVERWRITE), draft(PRICING)], claim: "Low", expect: "Low" },
+  // Labels from the KosBersih Deep run of 2026-12-31, which read Medium.
+  { name: "KosBersih: payment vs routing → Low", drafts: [draft("Interview interest never becomes payment"), draft("Six-room daily routing assumption")], final: "Prepaid conversion fails", candidates: ["Prepaid conversion fails", "Six-room daily routing fails", "Kos-owner referrals fail"], claim: "Medium", expect: "Low" },
+  { name: "possible paraphrase, nothing separates them → Medium", drafts: [draft(OVERWRITE), draft("Unreviewed auto-edits replace pages")], claim: "High", expect: "Medium" },
   { name: "marker missing → Medium", drafts: [draft(OVERWRITE), "Draft cut short"], claim: "High", expect: "Medium" },
   { name: "critique replaced the agreed winner → Medium", drafts: [draft(OVERWRITE), draft(OVERWRITE)], final: PRICING, claim: "High", expect: "Medium" },
   { name: "only one candidate considered → Medium", drafts: [draft(OVERWRITE), draft(OVERWRITE)], candidates: [OVERWRITE], claim: "High", expect: "Medium" },
@@ -111,6 +114,11 @@ async function main() {
       assert.equal(sc?.runs, scenario.runs ?? 2, scenario.name);
       assert.equal(requests.filter((r) => r.includes("FINAL_SPOF:")).length, 2,
         "marker is requested from both drafts and never reaches later passes");
+      const [a, b] = scenario.drafts.map((d) => splitDraftWinner(d).winner);
+      if (a && b && !scenario.runs) {
+        const pass2 = requests.at(-1) ?? "";
+        assert.ok(pass2.includes(`Draft A: "${a}"`) && pass2.includes(`Draft B: "${b}"`), "Pass 2 compares both winners");
+      }
       console.log(`  ✓ ${scenario.name}`);
     }
 
