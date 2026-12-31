@@ -1,7 +1,8 @@
 "use client";
 
 /**
- * S6/N6 — one question under the hinge, three answers, one click.
+ * S6/N6 — one question after the cascade, three answers, one click. It sits
+ * below the chain because the chain is the evidence the question asks about.
  *
  * This is the only place in the product where the user's judgement comes back
  * to us. Dogfood N6 named the three answers and what each one means, and they
@@ -128,6 +129,7 @@ export function SpofFeedback({ analysis }: Props) {
         <span className="fb-tag">{copy.tag}</span>
         <p className="fb-q">{copy.question}</p>
       </div>
+      <p className="fb-ref">{analysis.single_point_of_failure.component}</p>
 
       {phase === "sent" ? (
         <p className={`fb-ack fb-ack--${chosen ?? "confirmed"}`} aria-live="polite">

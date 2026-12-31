@@ -3,6 +3,16 @@
 import { useState, type CSSProperties, type ReactElement } from "react";
 import { SpofFeedback } from "@/components/spof-feedback";
 import { FAILURE_ARCHETYPES } from "@/lib/archetypes";
+import {
+  agreementReason,
+  archetypeLabel,
+  bandLabel,
+  categoryLabel,
+  domainLabel,
+  modeLabel,
+  velocityLabel,
+  verdictLabel,
+} from "@/lib/display-vocabulary";
 import { useLanguage } from "@/lib/i18n/context";
 import {
   analysisToMarkdown,
@@ -33,31 +43,30 @@ const STR = {
   en: {
     asideSummary: "the argument in one paragraph",
     asideAssumptions: "what the idea takes for granted",
+    criticalNote: "Critical = holds up the weakness named in section 03.",
     asideSpof: "the load-bearing weakness",
     asideCascade: "how the dominoes fall — each with an observable signal",
-    asideModes: "secondary exposure, beyond the dominant pathway",
-    asideLikelihood: "for the dominant pathway, not the idea overall",
+    asideModes: "secondary exposure, beyond the main failure path",
+    asideLikelihood: "for this failure path, not the idea overall",
     asideResilience: "capacity to absorb shock, 0–100",
     asideStress: (n: number) =>
       `${n} archetypes, one question each: does it break?`,
     asideVelocity: "how fast this pathway plays out",
-    asideCalibration: "agreement across independent reasoning runs",
+    asideCalibration: "did two separate drafts pick the same weakness?",
     critical: "critical",
     collapse: "Collapse",
-    deepOn: "On",
-    deepOff: "Off",
-    passes: (n: number) => `${n} passes`,
-    dominantPathway: "Dominant pathway",
     weakestAxis: "Weakest resilience axis",
     cascadeLength: "Cascade length",
-    steps: (n: number) => `${n} steps`,
-    assumptionsSurfaced: "Hidden assumptions surfaced",
+    steps: (n: number) => `${n} steps to collapse`,
+    assumptionsSurfaced: "Hidden assumptions",
+    assumptionCount: (total: number, critical: number) =>
+      critical > 0 ? `${total} (${critical} critical)` : `${total}`,
     scopeNote: "Scope note —",
     scale: ["Low", "Medium", "High"],
     fiveDomains: "— five domains assessed —",
-    yesBreaks: "Yes — breaks",
-    trust: "Trust",
-    agreement: "SPOF agreement",
+    spofBadge: "SPOF",
+    drafts: (n: number) => `${n} separate drafts`,
+    agreement: "Draft agreement",
     reason: "Reason",
     marginTitle: "Why this hinge won",
     marginAside: "the runners-up, and why the winner beat them",
@@ -65,7 +74,7 @@ const STR = {
     rejectedTag: "rejected",
     rejectBecause: "rejected —",
     axesNote:
-      "Hairline at 50 marks the neutral resilience threshold. Axes below it are drawn in the signal colour.",
+      "Below 50 is more fragile than neutral. Scores measure how well the idea survives the weakness in 03, not how good the idea is.",
     axisDesc: {
       technical: "build & scale risk",
       business: "unit economics",
@@ -77,43 +86,43 @@ const STR = {
   id: {
     asideSummary: "argumen dalam satu paragraf",
     asideAssumptions: "yang dianggap pasti oleh ide ini",
-    asideSpof: "kelemahan penopang beban",
+    criticalNote: "Kritis = asumsi yang menopang titik paling rapuh di bagian 03.",
+    asideSpof:
+      "kalau ini gagal, yang lain ikut runtuh (istilah teknis: Single Point of Failure)",
     asideCascade: "bagaimana domino jatuh — tiap langkah ada sinyal teramati",
-    asideModes: "paparan sekunder, di luar jalur dominan",
-    asideLikelihood: "untuk jalur dominan, bukan keseluruhan ide",
+    asideModes: "risiko tambahan, di luar titik paling rapuh",
+    asideLikelihood: "untuk jalur gagal ini, bukan keseluruhan ide",
     asideResilience: "kapasitas menyerap guncangan, 0–100",
     asideStress: (n: number) =>
-      `${n} arketipe, satu pertanyaan tiap pola: apakah rusak?`,
+      `${n} pola, satu pertanyaan: apakah ide ini rusak karenanya?`,
     asideVelocity: "seberapa cepat jalur ini terjadi",
-    asideCalibration: "kesepakatan antar run penalaran independen",
+    asideCalibration: "apakah dua draf terpisah memilih titik yang sama?",
     critical: "kritis",
     collapse: "Kolaps",
-    deepOn: "Aktif",
-    deepOff: "Nonaktif",
-    passes: (n: number) => `${n} pass`,
-    dominantPathway: "Jalur dominan",
-    weakestAxis: "Sumbu ketahanan terlemah",
-    cascadeLength: "Panjang rantai",
-    steps: (n: number) => `${n} langkah`,
-    assumptionsSurfaced: "Asumsi tersembunyi terangkat",
+    weakestAxis: "Ketahanan terlemah",
+    cascadeLength: "Rantai kegagalan",
+    steps: (n: number) => `${n} langkah sampai kolaps`,
+    assumptionsSurfaced: "Asumsi tersembunyi",
+    assumptionCount: (total: number, critical: number) =>
+      critical > 0 ? `${total} (${critical} kritis)` : `${total}`,
     scopeNote: "Catatan cakupan —",
     scale: ["Rendah", "Sedang", "Tinggi"],
     fiveDomains: "— lima domain dinilai —",
-    yesBreaks: "Ya — rusak",
-    trust: "Kepercayaan",
-    agreement: "Kesepakatan SPOF",
+    spofBadge: "Titik paling rapuh",
+    drafts: (n: number) => `${n} draf terpisah`,
+    agreement: "Kecocokan draf",
     reason: "Alasan",
-    marginTitle: "Kenapa hinge ini menang",
-    marginAside: "para runner-up, dan kenapa pemenang mengalahkannya",
-    winnerTag: "pemenang",
-    rejectedTag: "ditolak",
-    rejectBecause: "ditolak —",
+    marginTitle: "Kenapa titik ini yang dipilih",
+    marginAside: "kandidat lain, dan kenapa tidak dipilih",
+    winnerTag: "dipilih",
+    rejectedTag: "tidak dipilih",
+    rejectBecause: "tidak dipilih karena:",
     axesNote:
-      "Garis di 50 menandai ambang ketahanan netral. Sumbu di bawahnya digambar dengan warna sinyal.",
+      "Di bawah 50 berarti lebih rapuh dari batas netral. Skor mengukur daya tahan ide terhadap titik paling rapuh di bagian 03, bukan bagus-tidaknya ide.",
     axisDesc: {
-      technical: "risiko build & skala",
-      business: "unit economics",
-      legal: "paparan liabilitas",
+      technical: "risiko saat dibangun dan diperbesar",
+      business: "untung-rugi tiap penjualan",
+      legal: "risiko tuntutan hukum",
       operations: "biaya menjalankan",
       trust: "kepercayaan pasar",
     },
@@ -144,28 +153,6 @@ function splitFirstSentence(text: string): [string, string] {
   return [m[0], trimmed.slice(m[0].length)];
 }
 
-/**
- * The masthead headline is followed immediately by the verbatim idea, so a full
- * opening sentence reads as the same thing said twice. Keep only the leading
- * clause: cut at the first clause boundary past a usable length, and fall back
- * to a word boundary. Whatever is dropped still appears in full under 01.
- */
-function condenseHeadline(sentence: string, max = 68): string {
-  const s = sentence.trim().replace(/[.!?]+$/, "");
-  if (s.length <= max) return s;
-
-  const boundary = /[,;:—–]|\s\(/g;
-  let cut = -1;
-  for (let m = boundary.exec(s); m; m = boundary.exec(s)) {
-    if (m.index > max) break;
-    if (m.index >= max * 0.45) cut = m.index;
-  }
-  if (cut > 0) return s.slice(0, cut);
-
-  const space = s.lastIndexOf(" ", max);
-  return `${s.slice(0, space > max * 0.5 ? space : max).trimEnd()}…`;
-}
-
 /** Wrap the trailing phrase of the SPOF statement for the .u highlight. */
 function splitStatement(component: string): [string, string] {
   const words = component.trim().split(/\s+/);
@@ -175,11 +162,6 @@ function splitStatement(component: string): [string, string] {
     words.slice(0, words.length - uCount).join(" ") + " ",
     words.slice(words.length - uCount).join(" "),
   ];
-}
-
-function truncate(text: string, max: number): string {
-  const t = text.trim();
-  return t.length <= max ? t : t.slice(0, max - 1).trimEnd() + "…";
 }
 
 const CONFIDENCE_LEVEL: Record<ConfidenceBand, number> = {
@@ -203,30 +185,13 @@ const VELOCITY_ARC: Record<VelocityBand, number> = {
   Fast: 0.85,
 };
 
-function velocityLabel(band: VelocityBand, locale: string): string {
-  if (locale === "id") {
-    if (band === "Fast") return "Cepat";
-    if (band === "Slow") return "Lambat";
-    return "Sedang";
-  }
-  return band;
-}
-
 function verdictClass(v: StressVerdict): string {
   if (v === "Yes") return "yes";
   if (v === "Maybe") return "maybe";
   return "no";
 }
 
-/** Archetype library lookup — tolerant of the exact entry shape. */
-type ArchetypeEntry = {
-  id: string;
-  name?: string;
-  question?: string;
-};
-const ARCHETYPE_LIB = FAILURE_ARCHETYPES as unknown as ReadonlyArray<ArchetypeEntry>;
-const ARCHETYPE_BY_ID = new Map(ARCHETYPE_LIB.map((a) => [a.id, a]));
-const ARCHETYPE_ORDER = ARCHETYPE_LIB.map((a) => a.id);
+const ARCHETYPE_ORDER = FAILURE_ARCHETYPES.map((a) => a.id);
 
 const AXIS_ORDER = [
   "technical",
@@ -437,6 +402,7 @@ export function AnalysisReport({
   const likelihoodHigh =
     likelihood.band === "High" || likelihood.band === "Very High";
   const arcFrac = VELOCITY_ARC[velocity.band] ?? 0.55;
+  const likelihoodText = bandLabel(likelihood.band, locale);
   const veloText = velocityLabel(velocity.band, locale);
 
   const scores = analysis.resilience_score;
@@ -444,8 +410,21 @@ export function AnalysisReport({
   const weakestAxis = AXIS_ORDER.reduce((min, k) =>
     axisValue(k) < axisValue(min) ? k : min,
   );
-  const axisName = (k: AxisKey): string =>
-    k === "trust" ? S.trust : t.modes[k];
+  const criticalCount = analysis.assumptions.filter((_, i) =>
+    critSet.has(i),
+  ).length;
+
+  const run = analysis.meta.run;
+  const runFacts: [string, string][] = [
+    [t.report.generated, new Date(analysis.meta.generated_at).toLocaleString(locale)],
+    [t.report.runMode, modeLabel(run ? run.mode === "deep" : isDeep, locale)],
+    ...(run
+      ? ([
+          [t.report.runModel1, run.pass1_model],
+          [t.report.runModel2, run.pass2_model],
+        ] as [string, string][])
+      : []),
+  ];
 
   /* stress items in library order, unknown ids appended */
   const stressItems = [...analysis.stress_test.items].sort((a, b) => {
@@ -453,12 +432,6 @@ export function AnalysisReport({
     const ib = ARCHETYPE_ORDER.indexOf(b.archetype_id);
     return (ia === -1 ? 999 : ia) - (ib === -1 ? 999 : ib);
   });
-
-  const verdictText = (v: StressVerdict): string => {
-    if (v === "Yes") return S.yesBreaks;
-    if (v === "Maybe") return t.report.stressVerdict.maybe;
-    return t.report.stressVerdict.no;
-  };
 
   return (
     <section className="report" id="report">
@@ -496,10 +469,10 @@ export function AnalysisReport({
           <div className="report-kicker">
             <span className="tick" aria-hidden="true" />
             <span className="label label--signal">
-              {t.report.kicker} · BRK-{reportCode(analysis)}
+              {t.report.kicker} · BRK-{reportCode(analysis)} · {t.report.spof}
             </span>
           </div>
-          <h2 className="report-title">{condenseHeadline(firstSentence)}</h2>
+          <h2 className="report-title">{spof.component}</h2>
           {/* Raw input is reference material, not the argument — keep it folded
               so the masthead stays short on long drafts. */}
           <details className="report-idea">
@@ -516,31 +489,11 @@ export function AnalysisReport({
               <blockquote className="report-idea-full">
                 {analysis.meta.idea_input}
               </blockquote>
-              <p className="report-idea-hint">{t.report.analysisBaseHint}</p>
             </div>
           </details>
           <div className="report-meta">
             <span className="chip">
-              {t.form.categoryLabel}&nbsp;<b>{analysis.meta.category}</b>
-            </span>
-            <span className="chip">
-              {t.report.deepBadge}&nbsp;<b>{isDeep ? S.deepOn : S.deepOff}</b>
-            </span>
-            <span className="chip">
-              <b>{S.passes(isDeep ? 5 : 3)}</b>
-            </span>
-            {/* K1 — model id on the report itself; a model id is not
-                translatable, so this needs no i18n string. */}
-            {analysis.meta.run ? (
-              <span
-                className="chip"
-                title={`Pass 1: ${analysis.meta.run.pass1_model} · Pass 2: ${analysis.meta.run.pass2_model} · ${analysis.meta.run.provider_host}`}
-              >
-                <b>{analysis.meta.run.pass1_model}</b>
-              </span>
-            ) : null}
-            <span className="chip chip--signal">
-              {S.dominantPathway}&nbsp;<b>{truncate(spof.component, 48)}</b>
+              {t.form.categoryLabel}&nbsp;<b>{categoryLabel(analysis.meta.category, locale)}</b>
             </span>
           </div>
           {restoredFromStorage ? (
@@ -573,12 +526,12 @@ export function AnalysisReport({
             <div className="summary-facts">
               <div className="fact">
                 <span className="k">{t.report.spof}</span>
-                <span className="v sig">{truncate(spof.component, 60)}</span>
+                <span className="v sig">{spof.component}</span>
               </div>
               <div className="fact">
                 <span className="k">{t.report.likelihood}</span>
                 <span className={likelihoodHigh ? "v sig" : "v"}>
-                  {likelihood.band}
+                  {likelihoodText}
                 </span>
               </div>
               <div className="fact">
@@ -588,7 +541,7 @@ export function AnalysisReport({
               <div className="fact">
                 <span className="k">{S.weakestAxis}</span>
                 <span className="v">
-                  {axisName(weakestAxis)} · {axisValue(weakestAxis)}
+                  {domainLabel(weakestAxis, locale)} · {axisValue(weakestAxis)}/100
                 </span>
               </div>
               <div className="fact">
@@ -597,7 +550,9 @@ export function AnalysisReport({
               </div>
               <div className="fact">
                 <span className="k">{S.assumptionsSurfaced}</span>
-                <span className="v">{analysis.assumptions.length}</span>
+                <span className="v">
+                  {S.assumptionCount(analysis.assumptions.length, criticalCount)}
+                </span>
               </div>
             </div>
           </div>
@@ -610,6 +565,9 @@ export function AnalysisReport({
             title={t.report.assumptions}
             aside={S.asideAssumptions}
           />
+          {criticalCount > 0 ? (
+            <p className="axes-note crit-note">{S.criticalNote}</p>
+          ) : null}
           <ol className="assump-list">
             {analysis.assumptions.map((item, i) => (
               <li key={`${i}-${item.slice(0, 24)}`} className={critSet.has(i) ? "crit" : undefined}>
@@ -632,10 +590,10 @@ export function AnalysisReport({
               <div className="spof-top">
                 <span className="badge badge--spof">
                   {BOLT_ICON}
-                  SPOF
+                  {S.spofBadge}
                 </span>
                 <span className="badge badge--conf">
-                  {t.report.confidence} · {spof.confidence}{" "}
+                  {t.report.confidence} · {bandLabel(spof.confidence, locale)}{" "}
                   <i aria-hidden="true">
                     {[1, 2, 3, 4].map((k) => (
                       <s key={k} className={k <= confidenceLevel ? "on" : undefined} />
@@ -651,7 +609,7 @@ export function AnalysisReport({
               <div className="spof-foot">
                 {CLOCK_ICON}
                 {calibration
-                  ? `${calibration.runs}× Pass 1 · ${S.agreement}: ${calibration.spof_agreement}`
+                  ? `${S.drafts(calibration.runs)} · ${S.agreement}: ${bandLabel(calibration.spof_agreement, locale)}`
                   : spof.confidence_reason}
               </div>
             </div>
@@ -694,7 +652,6 @@ export function AnalysisReport({
               </ul>
             </div>
           ) : null}
-          <SpofFeedback analysis={analysis} />
         </div>
 
         {/* 04 cascade */}
@@ -733,6 +690,8 @@ export function AnalysisReport({
               );
             })}
           </div>
+          {/* Asked after the chain, because the chain is the evidence for 03. */}
+          <SpofFeedback analysis={analysis} />
         </div>
 
         {/* 05 failure modes */}
@@ -796,9 +755,9 @@ export function AnalysisReport({
               className="band"
               style={{ "--pos": likelihoodPos } as CSSProperties}
               role="img"
-              aria-label={`${t.report.likelihood}: ${likelihood.band}`}
+              aria-label={`${t.report.likelihood}: ${likelihoodText}`}
             >
-              <span className="band-flag">{likelihood.band}</span>
+              <span className="band-flag">{likelihoodText}</span>
               <span className="band-marker" />
             </div>
             <div className="band-scale" aria-hidden="true">
@@ -830,7 +789,7 @@ export function AnalysisReport({
                   key={key}
                 >
                   <span className="k">
-                    {axisName(key)}
+                    {domainLabel(key, locale)}
                     <small>{S.axisDesc[key]}</small>
                   </span>
                   <div className="bar">
@@ -853,19 +812,18 @@ export function AnalysisReport({
           />
           <div className="stress">
             {stressItems.map((item, i) => {
-              const arch = ARCHETYPE_BY_ID.get(item.archetype_id);
-              const name =
-                arch?.name ?? item.archetype_id.replace(/_/g, " ");
-              const question = arch?.question;
+              const name = archetypeLabel(item.archetype_id, locale);
               return (
                 <div className="arch" key={`${item.archetype_id}-${i}`}>
-                  <span className="label">{name}</span>
-                  <p className="q">&ldquo;{question ?? item.reason}&rdquo;</p>
                   <span className={`verdict ${verdictClass(item.verdict)}`}>
                     <span className="dot" aria-hidden="true" />
-                    {verdictText(item.verdict)}
-                    {question ? <>&nbsp;<small>{item.reason}</small></> : null}
+                    {verdictLabel(item.verdict, locale)}
                   </span>
+                  <p className="arch-name">
+                    {name.title}
+                    {name.technical ? <small>{name.technical}</small> : null}
+                  </p>
+                  <p className="q">{item.reason}</p>
                 </div>
               );
             })}
@@ -917,11 +875,13 @@ export function AnalysisReport({
               </div>
               <div className="consistency-row">
                 <span className="k">{S.agreement}</span>
-                <span className="v">{calibration.spof_agreement}</span>
+                <span className="v">
+                  {bandLabel(calibration.spof_agreement, locale)}
+                </span>
               </div>
               <div className="consistency-row">
                 <span className="k">{S.reason}</span>
-                <span className="v">{calibration.reason}</span>
+                <span className="v">{agreementReason(calibration, locale)}</span>
               </div>
               {calibration.candidate_spofs.length > 0 ? (
                 <div>
@@ -938,6 +898,23 @@ export function AnalysisReport({
             </div>
           </div>
         ) : null}
+
+        {/* Stance + provenance: last, so neither reads as part of the verdict. */}
+        <div className="report-close reveal">
+          <p className="report-stance">{t.report.stance}</p>
+          <details className="report-run">
+            <summary>{t.report.aboutRun}</summary>
+            <p>{t.report.aboutRunHint}</p>
+            <dl>
+              {runFacts.map(([k, v]) => (
+                <div key={k}>
+                  <dt>{k}</dt>
+                  <dd>{v}</dd>
+                </div>
+              ))}
+            </dl>
+          </details>
+        </div>
       </div>
     </section>
   );

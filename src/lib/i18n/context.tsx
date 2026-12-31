@@ -23,7 +23,7 @@ type LanguageContextValue = {
   t: Dictionary;
 };
 
-const LanguageContext = createContext<LanguageContextValue | null>(null);
+export const LanguageContext = createContext<LanguageContextValue | null>(null);
 
 function readStoredLocale(): Locale {
   if (typeof window === "undefined") return "en";

@@ -291,6 +291,7 @@ LLM:    Pass1 → Pass1.5 → Pass2 → Zod
 | Provider | `src/lib/provider-client.ts`, `provider-errors.ts` |
 | Rate limit | `src/lib/rate-limit.ts` |
 | Input gate | `src/lib/input-validation.ts` |
+| Reader wording | `src/lib/display-vocabulary.ts` — the only place enums, categories and archetypes become words; renderers never print them raw |
 | Draft / report | `src/lib/draft.ts`, `report-storage.ts`, `report-markdown.ts` |
 | Trace (opt-in) | `src/lib/analysis-trace.ts` — `BIF_TRACE=1` → `.breakitfirst-traces/` |
 | Session / warnings | `src/lib/session.ts`, `user-warnings.ts` |
@@ -308,16 +309,16 @@ LLM:    Pass1 → Pass1.5 → Pass2 → Zod
 | `scroll-choreography.tsx`, `smooth-scroller.tsx`, `scroll-highlight.tsx` | scroll behaviour for the landing |
 | `landing-form.tsx` | idea, deep, resume, history |
 | `analyzing-overlay.tsx` | poll progress |
-| `analysis-report.tsx` | report panels + run-provenance chip |
+| `analysis-report.tsx` | report panels; run provenance under "About this report" at the end |
 | `report-history.tsx` | open/delete history |
 | `provider-settings.tsx` | BYOK (dev only — not a marketed feature) |
 | `visuals/*`, `effects/*` | cascade, radar, modes, stress, background effects |
 
 ### Report provenance (Q8, shipped 2026-07-30)
 
-`meta.run` is stamped by the pipeline on **every** report and rendered as a chip
-in `analysis-report.tsx`; `report-markdown.ts` exports it as a "Run provenance"
-block. It records mode, locale, Pass 1 / Pass 2 model, provider **host** and draft
+`meta.run` is stamped by the pipeline on **every** report and rendered under
+"About this report" at the end of `analysis-report.tsx` and of the
+`report-markdown.ts` export, away from the verdict. It records mode, locale, Pass 1 / Pass 2 model, provider **host** and draft
 count — never the API key and never the full base URL, because a path can carry
 ids. Two reports without this stamp cannot be compared, which is why it exists.
 
@@ -330,6 +331,8 @@ ids. Two reports without this stamp cannot be compared, which is why it exists.
 | `npm run eval:compare` | Diff scores (⚠ the score rubric was saturated at 34 and is now 48/52 — see `eval/rubric.md`) |
 | `npm run eval:hinge-check` | Stability preflight, offline |
 | `npm run eval:stability` | Original vs para/strip/flip, auto SPOF-theme verdict (Q10) |
+| `npm run eval:jargon-screen` | Foreign terms an Indonesian reader meets, split by owner (I1), offline |
+| `npm run eval:input-fidelity` | Numbers in a report vs in its idea (I2), offline |
 | `npm run eval:traces` | Read `BIF_TRACE=1` dumps (Q12) |
 | `npm run smoke:session` | Jobs + history |
 

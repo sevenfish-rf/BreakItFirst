@@ -16,6 +16,9 @@ Fondasi masterplan **B.1** — ukur kualitas report sebelum/sesudah ubahan promp
 | `run-baseline.ts` | Runner pipeline + simpan raw |
 | `stability.ts` | Runner original vs tiap tulisan-ulang; verdict otomatis atas **tema SPOF**, bukan skor |
 | `hinge-labels.ts` | Pemetaan SPOF → tema + pembanding verdict |
+| `jargon-screen.tsx` | I1 — hitung istilah asing di laporan `id`, dipisah: string kita vs prosa model. Offline |
+| `input-fidelity.ts` | I2 — angka di laporan yang tak ada di ide, dan sebaliknya. Offline |
+| `report-corpus.ts` | Pemuat laporan tersimpan (JSON run + ekspor Markdown) untuk I1/I2 |
 | `hinge-check.ts` | Preflight offline: bentuk fixture + screen tidak degenerate |
 | `locale-flip.ts` | Ide sama dijalankan `en` vs `id`; diff tiga band enum (K7) |
 | `collision-check.ts` | Offline: 5 ide berbeda → 5 hinge berbeda? (diskriminasi, N2) |
