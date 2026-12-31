@@ -19,6 +19,7 @@ import {
   MIN_IDEA_LENGTH,
   type Category,
 } from "@/lib/categories";
+import { categoryLabel } from "@/lib/display-vocabulary";
 import {
   cancelAnalysisJob,
   startAnalysisJob,
@@ -514,7 +515,7 @@ export function LandingForm({
               >
                 {CATEGORIES.map((cat) => (
                   <option key={cat} value={cat}>
-                    {cat}
+                    {categoryLabel(cat, locale)}
                   </option>
                 ))}
               </select>

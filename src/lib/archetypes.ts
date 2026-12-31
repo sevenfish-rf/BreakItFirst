@@ -10,6 +10,8 @@ export type FailureArchetype = {
   id: string;
   /** Short English label (schema/knowledge; prose locale separate) */
   name: string;
+  /** Indonesian title for readers. Display only — never sent to the model. */
+  label_id: string;
   /** One-line mechanism */
   mechanism: string;
   /** What tends to break first when this pattern applies */
@@ -26,6 +28,7 @@ export const FAILURE_ARCHETYPES: readonly FailureArchetype[] = [
   {
     id: "cold_start_chicken_egg",
     name: "Cold-start / chicken-egg",
+    label_id: "Sepi di awal, dua sisi saling menunggu",
     mechanism:
       "Neither side of a two-sided (or multi-sided) market has value until the other side is dense enough; bootstrapping fails before network effects kick in.",
     breaks_first: "Liquidity / density in a local segment or cohort",
@@ -34,6 +37,7 @@ export const FAILURE_ARCHETYPES: readonly FailureArchetype[] = [
   {
     id: "unit_economics_death_spiral",
     name: "Unit economics death spiral",
+    label_id: "Makin laku makin rugi",
     mechanism:
       "Contribution margin per unit is negative or collapses under realistic CAC, refunds, support, or infrastructure cost; growth amplifies losses.",
     breaks_first: "Gross margin after variable costs",
@@ -42,6 +46,7 @@ export const FAILURE_ARCHETYPES: readonly FailureArchetype[] = [
   {
     id: "trust_erosion",
     name: "Trust erosion cascade",
+    label_id: "Kepercayaan pelanggan runtuh",
     mechanism:
       "One visible safety, quality, or integrity failure destroys willingness to transact; recovery cost exceeds growth capacity.",
     breaks_first: "User or partner willingness to risk the next transaction",
@@ -50,6 +55,7 @@ export const FAILURE_ARCHETYPES: readonly FailureArchetype[] = [
   {
     id: "regulatory_kill",
     name: "Regulatory / policy kill",
+    label_id: "Terganjal aturan atau izin",
     mechanism:
       "Legal, licensing, or platform-policy constraints make the core loop illegal, uninsurable, or unshippable in target markets.",
     breaks_first: "Permission to operate or distribute the core activity",
@@ -58,6 +64,7 @@ export const FAILURE_ARCHETYPES: readonly FailureArchetype[] = [
   {
     id: "model_quality_ceiling",
     name: "Model / quality ceiling",
+    label_id: "Mutu mentok di bawah harapan",
     mechanism:
       "Core value depends on automated quality (model, ranking, matching) that plateaus below user tolerance; more usage exposes more failure modes.",
     breaks_first: "Perceived output reliability under real distribution",
@@ -66,6 +73,7 @@ export const FAILURE_ARCHETYPES: readonly FailureArchetype[] = [
   {
     id: "vendor_lock_in",
     name: "Vendor / provider lock-in",
+    label_id: "Bergantung pada satu pemasok",
     mechanism:
       "Critical capability is rented from a single upstream provider; price, ToS, outage, or deprecation of that provider kneecaps the product.",
     breaks_first: "Dependency that cannot be swapped without rewrite or margin shock",
@@ -74,6 +82,7 @@ export const FAILURE_ARCHETYPES: readonly FailureArchetype[] = [
   {
     id: "distribution_moat_erosion",
     name: "Distribution moat erosion",
+    label_id: "Jalur mencari pelanggan ditutup atau ditiru",
     mechanism:
       "Acquisition depends on a channel (SEO, app store, marketplace listing, viral loop) that competitors can copy or platforms can throttle.",
     breaks_first: "Cheap, repeatable access to new users",
@@ -82,6 +91,7 @@ export const FAILURE_ARCHETYPES: readonly FailureArchetype[] = [
   {
     id: "abuse_fraud_spiral",
     name: "Abuse / fraud spiral",
+    label_id: "Disalahgunakan atau dicurangi",
     mechanism:
       "Attackers or bad actors extract more value than legitimate users; defenses raise friction and kill conversion while losses keep rising.",
     breaks_first: "Integrity of keys, listings, payments, or free tiers",

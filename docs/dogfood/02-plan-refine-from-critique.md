@@ -8,7 +8,7 @@ belum ada satu baris kode pun yang diubah.
 | | |
 |--|--|
 | **Ditulis** | 2026-08-03 |
-| **Status** | rencana — belum dieksekusi, belum ada biaya keluar |
+| **Status** | **F0–F4 dikerjakan 2026-12-31** ($0, lihat §11). F5/R6 belum: berbayar dan menunggu owner |
 | **Sumber kritik** | sesi pemakaian atas ide "DapurBekal" (katering makan siang, kategori Business, laporan `id`, mode Standard, Kimi-K3) |
 | **Sumber fakta kode** | `src/components/analysis-report.tsx`, `src/lib/report-markdown.ts`, `src/lib/archetypes.ts`, `src/lib/prompts.ts`, `src/lib/i18n/dictionaries.ts`, `src/lib/user-warnings.ts`, `src/app/globals.css`, `src/lib/categories.ts` |
 | **Protokol** | `docs/04-refine-backlog.md` §1.1 (staged gate) |
@@ -636,3 +636,29 @@ pemilik usaha asli lebih dulu, persis seperti yang penulisnya minta.
    memberi angka basisnya?
 6. **F0** — I1 dan I2 dibangun dulu (rekomendasi saya: ya, keduanya $0 dan I2
    ternyata bisa menangkap #11 dan #12 secara mekanis), atau langsung F1?
+
+---
+
+## 11. Catatan eksekusi — 2026-12-31
+
+Isi §1–§10 dibiarkan seperti saat ditulis; nomor baris di sana merujuk kode lama.
+
+| Keputusan §10 | Yang dipakai |
+|---|---|
+| R2 nama | "Titik paling rapuh"; `Single Point of Failure` muncul sekali sebagai istilah teknis |
+| R5 chip | dihapus. Judul laporan kini `spof.component` utuh, karena menghapus chip saja tidak menghilangkan ringkasan dobel |
+| R7 | (A) satu baris sikap di akhir laporan dan ekspor |
+| R3 | aturan mekanis 1–4 + pindah widget; item selera tetap ditahan |
+| F0 | I1 dan I2 dibangun dulu |
+| F5/R6 | belum dikerjakan |
+
+**Angka I1 (string milik kita, layar / ekspor):** 47 / 71 sebelum, 12 / 12 sesudah.
+Sisanya disengaja: istilah teknis kecil di bawah judul Indonesia.
+
+**Batas yang masih terbuka.**
+- Laporan DapurBekal tidak ada di repo, jadi I2 belum punya angka basis untuk
+  kasus itu. Tiga ekspor dogfood yang memuat idenya memberi 0 kandidat angka karangan.
+- "Kenapa Operasional 10" tidak bisa dijawab di layar: schema tidak punya alasan
+  per sumbu. Menambahnya = perubahan engine.
+- Landing page masih memakai kata "hinge"; itu keputusan posisi (§4 R2).
+- Prompt Pass 1/1.5/2 tidak berubah (hash sebelum dan sesudah sama).

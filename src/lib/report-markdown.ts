@@ -1,9 +1,15 @@
-import { FAILURE_ARCHETYPES } from "@/lib/archetypes";
+import {
+  agreementReason,
+  archetypeLabel,
+  bandLabel,
+  categoryLabel,
+  domainLabel,
+  modeLabel,
+  velocityLabel,
+  verdictLabel,
+} from "@/lib/display-vocabulary";
+import { getDictionary } from "@/lib/i18n/dictionaries";
 import type { FailureAnalysis } from "@/types/analysis";
-
-const ARCHETYPE_NAME = Object.fromEntries(
-  FAILURE_ARCHETYPES.map((a) => [a.id, a.name]),
-) as Record<string, string>;
 
 function esc(s: string): string {
   return s.replace(/\r\n/g, "\n").trim();
@@ -37,7 +43,9 @@ export function analysisToMarkdown(
   analysis: FailureAnalysis,
   opts?: { locale?: "en" | "id"; warnings?: string[] },
 ): string {
-  const id = opts?.locale === "id";
+  const locale = opts?.locale ?? "en";
+  const id = locale === "id";
+  const t = getDictionary(locale).report;
   const a = analysis;
   const spof = a.single_point_of_failure;
   const lines: string[] = [];
@@ -49,44 +57,16 @@ export function analysisToMarkdown(
   lines.push(`# ${title}`);
   lines.push("");
   lines.push(
-    `**${id ? "Kategori" : "Category"}:** ${a.meta.category}  `,
+    `**${id ? "Kategori" : "Category"}:** ${categoryLabel(a.meta.category, locale)}  `,
   );
   lines.push(`**${generated}:** ${a.meta.generated_at}`);
   lines.push("");
-
-  // K1 — an exported report with no model id cannot be compared to another one.
-  const run = a.meta.run;
-  if (run) {
-    lines.push(
-      h(2, id ? "Provenans run" : "Run provenance"),
-    );
-    lines.push("");
-    lines.push(
-      id
-        ? "_Konfigurasi yang menghasilkan laporan ini — dibutuhkan supaya dua laporan bisa dibandingkan._"
-        : "_The configuration that produced this report — required before two reports can be compared._",
-    );
-    lines.push("");
-    lines.push(`- **${id ? "Mode" : "Mode"}:** ${run.mode}`);
-    lines.push(`- **${id ? "Bahasa" : "Locale"}:** ${run.locale}`);
-    lines.push(`- **${id ? "Model Pass 1" : "Pass 1 model"}:** \`${run.pass1_model}\``);
-    lines.push(`- **${id ? "Model Pass 2" : "Pass 2 model"}:** \`${run.pass2_model}\``);
-    lines.push(`- **${id ? "Host provider" : "Provider host"}:** \`${run.provider_host}\``);
-    lines.push(`- **${id ? "Jumlah draft Pass 1" : "Pass 1 drafts"}:** ${run.pass1_runs}`);
-    lines.push("");
-  }
 
   lines.push("---");
   lines.push("");
 
   lines.push(
-    h(2, id ? "Ide yang dianalisis (basis pipeline)" : "Idea analyzed (pipeline base)"),
-  );
-  lines.push("");
-  lines.push(
-    id
-      ? "_Input setelah validasi — teks sumber yang dipakai Pass 1–2._"
-      : "_Validated input — source text used by Pass 1–2._",
+    h(2, t.analysisBase),
   );
   lines.push("");
   lines.push("```");
@@ -95,18 +75,22 @@ export function analysisToMarkdown(
   lines.push("");
 
   lines.push(
-    h(2, id ? "Pembacaan sistem (restatement)" : "System reading (restatement)"),
+    h(2, t.summary),
   );
   lines.push("");
   lines.push(esc(a.summary));
   lines.push("");
 
-  lines.push(h(2, id ? "Single Point of Failure" : "Single Point of Failure"));
+  lines.push(h(2, t.spof));
   lines.push("");
+  if (id) {
+    lines.push("_Istilah teknis: Single Point of Failure._");
+    lines.push("");
+  }
   lines.push(`**${esc(spof.component)}**`);
   lines.push("");
   lines.push(
-    `- **${id ? "Keyakinan" : "Confidence"}:** ${spof.confidence}`,
+    `- **${id ? "Keyakinan" : "Confidence"}:** ${bandLabel(spof.confidence, locale)}`,
   );
   lines.push(
     `- **${id ? "Alasan keyakinan" : "Confidence reason"}:** ${esc(spof.confidence_reason)}`,
@@ -116,12 +100,12 @@ export function analysisToMarkdown(
   const whyHinge = spofWhyHingeText(a);
   if (whyHinge) {
     lines.push(
-      h(3, id ? "Kenapa hinge ini" : "Why this hinge"),
+      h(3, id ? "Kenapa titik ini" : "Why this hinge"),
     );
     lines.push("");
     lines.push(
       id
-        ? "_Asumsi struktural yang SPOF ini andalkan — bukan risiko generik yang sudah semua sebut._"
+        ? "_Asumsi yang menopang titik ini — bukan risiko umum yang sudah semua orang sebut._"
         : "_Structural assumptions this SPOF depends on — not the generic risk everyone already names._",
     );
     lines.push("");
@@ -141,7 +125,7 @@ export function analysisToMarkdown(
     spof.critical_assumption_indices.length > 0
   ) {
     lines.push(
-      h(3, id ? "Asumsi kritis untuk SPOF ini" : "Critical assumptions for this SPOF"),
+      h(3, id ? "Asumsi kritis untuk titik ini" : "Critical assumptions for this SPOF"),
     );
     lines.push("");
     for (const idx of spof.critical_assumption_indices) {
@@ -153,20 +137,20 @@ export function analysisToMarkdown(
 
   // K3 — SPOF selection margin (both modes): winner vs runners-up
   if (a.spof_candidates && a.spof_candidates.some((c) => c.verdict === "rejected")) {
-    lines.push(h(3, id ? "Kenapa hinge ini menang" : "Why this hinge won"));
+    lines.push(h(3, id ? "Kenapa titik ini yang dipilih" : "Why this hinge won"));
     lines.push("");
     for (const c of a.spof_candidates) {
       const tag =
         c.verdict === "winner"
           ? id
-            ? "pemenang"
+            ? "dipilih"
             : "winner"
           : id
-            ? "ditolak"
+            ? "tidak dipilih"
             : "rejected";
       let line = `- **${esc(c.label)}** _(${tag})_ — ${esc(c.mechanism)}`;
       if (c.verdict === "rejected" && c.reject_reason) {
-        line += ` ${id ? "· ditolak:" : "· rejected:"} ${esc(c.reject_reason)}`;
+        line += ` ${id ? "· tidak dipilih karena:" : "· rejected:"} ${esc(c.reject_reason)}`;
       }
       lines.push(line);
     }
@@ -175,13 +159,13 @@ export function analysisToMarkdown(
 
   if (a.self_consistency) {
     const sc = a.self_consistency;
-    lines.push(h(3, id ? "Kalibrasi SPOF (Deep)" : "SPOF calibration (Deep)"));
+    lines.push(h(3, t.calibration));
     lines.push("");
     lines.push(
-      `- **${id ? "Kesepakatan" : "Agreement"}:** ${sc.spof_agreement}`,
+      `- **${id ? "Kecocokan" : "Agreement"}:** ${bandLabel(sc.spof_agreement, locale)}`,
     );
-    lines.push(`- **${id ? "Run Pass 1" : "Pass 1 runs"}:** ${sc.runs}`);
-    lines.push(`- **${id ? "Alasan" : "Reason"}:** ${esc(sc.reason)}`);
+    lines.push(`- **${t.calibrationRuns}:** ${sc.runs}`);
+    lines.push(`- **${id ? "Alasan" : "Reason"}:** ${esc(agreementReason(sc, locale))}`);
     if (sc.candidate_spofs?.length) {
       lines.push(
         `- **${id ? "Kandidat" : "Candidates"}:** ${sc.candidate_spofs.map(esc).join("; ")}`,
@@ -200,7 +184,7 @@ export function analysisToMarkdown(
       : "_Chance this failure path materializes — not overall odds the company fails._",
   );
   lines.push("");
-  lines.push(`- **Band:** ${a.likelihood.band}`);
+  lines.push(`- **${id ? "Tingkat" : "Band"}:** ${bandLabel(a.likelihood.band, locale)}`);
   lines.push(`- **${id ? "Alasan" : "Reason"}:** ${esc(a.likelihood.reason)}`);
   lines.push("");
 
@@ -212,7 +196,7 @@ export function analysisToMarkdown(
       : "_How quickly this failure path tends to unfold._",
   );
   lines.push("");
-  lines.push(`- **Band:** ${a.failure_velocity.band}`);
+  lines.push(`- **${id ? "Tingkat" : "Band"}:** ${velocityLabel(a.failure_velocity.band, locale)}`);
   lines.push(
     `- **${id ? "Alasan" : "Reason"}:** ${esc(a.failure_velocity.reason)}`,
   );
@@ -223,7 +207,7 @@ export function analysisToMarkdown(
   a.assumptions.forEach((item, i) => {
     const crit = spof.critical_assumption_indices?.includes(i);
     lines.push(
-      `${i + 1}. ${esc(item)}${crit ? (id ? " *(terkait SPOF)*" : " *(linked to SPOF)*") : ""}`,
+      `${i + 1}. ${esc(item)}${crit ? (id ? " *(kritis: menopang titik paling rapuh)*" : " *(linked to SPOF)*") : ""}`,
     );
   });
   lines.push("");
@@ -236,10 +220,10 @@ export function analysisToMarkdown(
       : "_0–100 ability to absorb this failure path — lower is more fragile._",
   );
   lines.push("");
-  lines.push("| Dimension | Score |");
+  lines.push(id ? "| Sisi | Skor |" : "| Dimension | Score |");
   lines.push("|-----------|------:|");
   for (const [k, v] of Object.entries(a.resilience_score)) {
-    lines.push(`| ${k} | ${v} |`);
+    lines.push(`| ${domainLabel(k as keyof typeof a.resilience_score, locale)} | ${v} |`);
   }
   lines.push("");
 
@@ -247,7 +231,7 @@ export function analysisToMarkdown(
   lines.push("");
   lines.push(
     id
-      ? "_Rantai kausal dari titik rapuh sampai end state — tiap langkah ada sinyal yang bisa diamati._"
+      ? "_Rantai sebab-akibat dari titik paling rapuh sampai kolaps — tiap langkah ada sinyal yang bisa diamati._"
       : "_Causal chain from fragile point to end state — each step includes an observable signal._",
   );
   lines.push("");
@@ -256,7 +240,7 @@ export function analysisToMarkdown(
     a.cascade.point_of_no_return_index >= 0
   ) {
     lines.push(
-      `- **${id ? "Titik tanpa kembali (indeks langkah)" : "Point of no return (step index)"}:** ${a.cascade.point_of_no_return_index + 1}`,
+      `- **${id ? "Titik tanpa kembali (langkah ke-)" : "Point of no return (step index)"}:** ${a.cascade.point_of_no_return_index + 1}`,
     );
     lines.push("");
   }
@@ -275,22 +259,23 @@ export function analysisToMarkdown(
     lines.push("");
   });
 
-  lines.push(h(2, id ? "Stress test arketipe" : "Archetype stress test"));
+  lines.push(h(2, t.stressTest));
   lines.push("");
   lines.push(
     id
-      ? "_Paparan pola untuk ide ini — bukan satu skor bahaya keseluruhan._"
+      ? "_Pola kegagalan yang sering terjadi, diuji ke ide ini — bukan satu skor bahaya keseluruhan._"
       : "_Pattern exposure for this idea — not one overall danger score._",
   );
   lines.push("");
   for (const item of a.stress_test.items) {
-    const name =
-      ARCHETYPE_NAME[item.archetype_id] ??
-      item.archetype_id.replace(/_/g, " ");
-    lines.push(`### ${name}`);
+    const name = archetypeLabel(item.archetype_id, locale);
+    lines.push(`### ${name.title}`);
     lines.push("");
-    lines.push(`- **${id ? "ID arketipe" : "Archetype id"}:** \`${item.archetype_id}\``);
-    lines.push(`- **Verdict:** ${item.verdict}`);
+    if (name.technical) {
+      lines.push(`_Istilah teknis: ${name.technical}_`);
+      lines.push("");
+    }
+    lines.push(`- **${id ? "Hasil" : "Verdict"}:** ${verdictLabel(item.verdict, locale)}`);
     lines.push(`- **${id ? "Alasan" : "Reason"}:** ${esc(item.reason)}`);
     lines.push("");
   }
@@ -311,7 +296,7 @@ export function analysisToMarkdown(
     "operations",
   ] as const) {
     const bucket = a.failure_modes[key];
-    lines.push(h(3, key));
+    lines.push(h(3, domainLabel(key, locale)));
     lines.push("");
     if (!bucket.length) {
       lines.push(id ? "_Tidak ada item._" : "_None listed._");
@@ -322,9 +307,29 @@ export function analysisToMarkdown(
   }
 
   if (opts?.warnings?.length) {
-    lines.push(h(2, id ? "Catatan pipeline" : "Pipeline notes"));
+    lines.push(h(2, t.warnings));
     lines.push("");
     for (const w of opts.warnings) lines.push(`- ${esc(w)}`);
+    lines.push("");
+  }
+
+  lines.push(`> ${t.stance}`);
+  lines.push("");
+
+  // K1 — an exported report with no model id cannot be compared to another one.
+  // Kept last and labelled, so it does not read as part of the verdict.
+  const run = a.meta.run;
+  if (run) {
+    lines.push(h(2, t.aboutRun));
+    lines.push("");
+    lines.push(`_${t.aboutRunHint}_`);
+    lines.push("");
+    lines.push(`- **${t.runMode}:** ${modeLabel(run.mode === "deep", locale)}`);
+    lines.push(`- **${id ? "Bahasa" : "Language"}:** ${run.locale}`);
+    lines.push(`- **${t.runModel1}:** \`${run.pass1_model}\``);
+    lines.push(`- **${t.runModel2}:** \`${run.pass2_model}\``);
+    lines.push(`- **${id ? "Alamat layanan model" : "Provider host"}:** \`${run.provider_host}\``);
+    lines.push(`- **${id ? "Draf penalaran" : "Reasoning drafts"}:** ${run.pass1_runs}`);
     lines.push("");
   }
 

@@ -91,7 +91,13 @@ export type Dictionary = {
     generated: string;
     step: string;
     of: string;
-    deepBadge: string;
+    /** What this report deliberately does not do. */
+    stance: string;
+    aboutRun: string;
+    aboutRunHint: string;
+    runMode: string;
+    runModel1: string;
+    runModel2: string;
     warnings: string;
     criticalAssumptions: string;
     pointOfNoReturn: string;
@@ -127,7 +133,6 @@ export type Dictionary = {
     copyMarkdownDone: string;
     copyMarkdownFailed: string;
     analysisBase: string;
-    analysisBaseHint: string;
     systemReading: string;
     systemReadingHint: string;
     restoredFromBrowser: string;
@@ -252,16 +257,23 @@ const en: Dictionary = {
     velocity: "Failure velocity",
     velocityHint:
       "Named product value: how quickly THIS failure path tends to unfold",
-    calibration: "SPOF calibration",
+    calibration: "Draft agreement",
     calibrationHint:
       "Deep analysis only — agreement across independent reasoning runs",
-    calibrationRuns: "Pass 1 runs",
+    calibrationRuns: "Separate drafts",
     candidates: "Candidate SPOFs",
     confidence: "Confidence",
     generated: "Generated",
     step: "Step",
     of: "of",
-    deepBadge: "Deep analysis",
+    stance:
+      "This report deliberately offers no solutions. Its job is to show the fragile point; the decision is yours.",
+    aboutRun: "About this report",
+    aboutRunHint:
+      "Technical details for comparing two reports. They are not a quality rating of this one.",
+    runMode: "Mode",
+    runModel1: "Reasoning model",
+    runModel2: "Report-writing model",
     warnings: "Notes",
     criticalAssumptions: "Critical assumptions for this SPOF",
     pointOfNoReturn: "Point of no return",
@@ -306,16 +318,14 @@ const en: Dictionary = {
     copyMarkdownDone: "Copied",
     copyMarkdownFailed: "Copy failed",
     analysisBase: "Idea analyzed",
-    analysisBaseHint:
-      "Your input after validation — the exact text the analysis pipeline used as source",
     systemReading: "System reading",
     systemReadingHint:
       "How the model restated the idea before critiquing it (analysis contract)",
     restoredFromBrowser:
-      "Restored last report from this browser (local storage)",
+      "Last report restored from this browser",
     feedback: {
       tag: "Hinge check",
-      question: "Is this the hinge?",
+      question: "Now that you have seen the chain: is this the hinge?",
       verdicts: {
         confirmed: "Yes",
         wrong_hinge: "Not this one",
@@ -323,7 +333,7 @@ const en: Dictionary = {
       },
       hints: {
         confirmed: "Load-bearing, and new to me",
-        wrong_hinge: "The real hinge is elsewhere",
+        wrong_hinge: "The real hinge is elsewhere — you can name it next",
         already_knew: "True, but not news",
       },
       thanks: {
@@ -337,7 +347,7 @@ const en: Dictionary = {
       altSend: "Send",
       altThanks: "Correction recorded.",
       privacy:
-        "Anonymous: your idea text is never sent — only a one-way fingerprint of it, the verdict, language and mode.",
+        "This button sends your answer, your correction if you write one, the category, language and mode, plus two codes that identify the idea and the finding. It does not send your idea text.",
     },
   },
   modes: {
@@ -470,41 +480,48 @@ const id: Dictionary = {
     title: "Analisis selesai",
     newAnalysis: "Analisis baru",
     summary: "Ringkasan",
-    spof: "Single Point of Failure",
-    spofWhyHinge: "Kenapa hinge ini",
+    spof: "Titik paling rapuh",
+    spofWhyHinge: "Kenapa titik ini",
     spofWhyHingeHint:
-      "Asumsi struktural yang SPOF ini andalkan — bukan risiko generik yang sudah semua sebut",
+      "Asumsi yang menopang titik ini — bukan risiko umum yang sudah semua orang sebut",
     likelihood: "Kemungkinan jalur gagal",
     likelihoodHint:
       "Peluang jalur kegagalan ini terjadi — bukan peluang keseluruhan perusahaan gagal",
     assumptions: "Asumsi tersembunyi",
     cascade: "Rantai kegagalan",
     cascadeHint:
-      "Rantai kausal dari titik rapuh sampai end state — tiap langkah ada sinyal yang bisa diamati",
+      "Rantai sebab-akibat dari titik paling rapuh sampai kolaps — tiap langkah ada sinyal yang bisa diamati",
     signal: "Sinyal",
     failureModes: "Mode kegagalan",
     resilience: "Skor ketahanan",
     resilienceHint:
       "0–100 kemampuan menahan jalur gagal ini — semakin rendah semakin rapuh",
-    stressTest: "Stress test arketipe",
+    stressTest: "Uji pola kegagalan umum",
     stressTestHint:
       "Nilai produk: paparan pola untuk ide ini — bukan satu skor bahaya vanity",
     stressVerdict: { yes: "Ya", maybe: "Mungkin", no: "Tidak" },
     velocity: "Kecepatan kegagalan",
     velocityHint:
       "Nilai produk: seberapa cepat JALUR gagal ini cenderung terjadi",
-    calibration: "Kalibrasi SPOF",
+    calibration: "Kecocokan antar draf",
     calibrationHint:
-      "Hanya deep analysis — kesepakatan antar run penalaran independen",
-    calibrationRuns: "Run Pass 1",
-    candidates: "Kandidat SPOF",
+      "Hanya mode Mendalam — apakah dua draf terpisah memilih titik yang sama",
+    calibrationRuns: "Draf terpisah",
+    candidates: "Kandidat titik paling rapuh",
     confidence: "Keyakinan",
     generated: "Dibuat",
     step: "Langkah",
     of: "dari",
-    deepBadge: "Analisis mendalam",
+    stance:
+      "Laporan ini sengaja tidak memberi solusi. Tugasnya menunjukkan titik rapuh; keputusannya milik kamu.",
+    aboutRun: "Tentang laporan ini",
+    aboutRunHint:
+      "Keterangan teknis untuk membandingkan dua laporan. Ini bukan nilai mutu laporan ini.",
+    runMode: "Mode",
+    runModel1: "Model penalaran",
+    runModel2: "Model penyusun laporan",
     warnings: "Catatan",
-    criticalAssumptions: "Asumsi kritis untuk SPOF ini",
+    criticalAssumptions: "Asumsi kritis untuk titik ini",
     pointOfNoReturn: "Titik tanpa kembali",
     compoundingNote: "Domain yang saling memperparah",
     expandSignals: "Perluas sinyal",
@@ -518,7 +535,7 @@ const id: Dictionary = {
       "Setiap kotak = satu langkah dalam rantai sebab-akibat kegagalan: langkah awal memicu langkah berikutnya. Ikuti panah beranimasi — ini bukan daftar acak, dan bukan saran “apa yang harus dilakukan”.",
     cascadeLegendStart: "Langkah awal",
     cascadeLegendStartDesc:
-      "Kotak dengan aksen merah lebih kuat. Dekat awal rantai — dekat SPOF / retakan pertama.",
+      "Kotak dengan aksen merah lebih kuat. Dekat awal rantai — dekat titik paling rapuh / retakan pertama.",
     cascadeLegendMid: "Langkah tengah",
     cascadeLegendMidDesc:
       "Outline netral. Sebab-akibat di tengah jalan; masih satu jalur yang sama.",
@@ -540,45 +557,43 @@ const id: Dictionary = {
     cascadeLegendHover: "Hover / pilih",
     cascadeLegendHoverDesc:
       "Membuka popup judul langkah + teks sinyal lengkap (tidak terpotong).",
-    linkedToSpof: "Terkait SPOF",
+    linkedToSpof: "Terkait titik paling rapuh",
     emptyDomain: "Tidak ada risiko material di domain ini",
     exportMarkdown: "Ekspor Markdown",
     copyMarkdown: "Salin Markdown",
     copyMarkdownDone: "Tersalin",
     copyMarkdownFailed: "Gagal salin",
     analysisBase: "Ide yang dianalisis",
-    analysisBaseHint:
-      "Input kamu setelah validasi — teks yang dipakai pipeline sebagai sumber analisis",
     systemReading: "Pembacaan sistem",
     systemReadingHint:
       "Bagaimana model merumuskan ulang ide sebelum mengkritik (kontrak pemahaman)",
     restoredFromBrowser:
-      "Laporan terakhir dipulihkan dari browser ini (local storage)",
+      "Laporan terakhir dipulihkan dari browser ini",
     feedback: {
-      tag: "Cek hinge",
-      question: "Apakah ini hinge-nya?",
+      tag: "Pendapatmu",
+      question: "Setelah lihat rantainya: benar ini titik paling rapuhnya?",
       verdicts: {
         confirmed: "Ya",
         wrong_hinge: "Bukan yang ini",
         already_knew: "Sudah saya tahu",
       },
       hints: {
-        confirmed: "Menentukan, dan baru bagi saya",
-        wrong_hinge: "Hinge sebenarnya ada di tempat lain",
+        confirmed: "Memang ini, dan baru bagi saya",
+        wrong_hinge: "Yang paling rapuh ada di tempat lain — bisa kamu tulis setelah ini",
         already_knew: "Benar, tapi bukan hal baru",
       },
       thanks: {
-        confirmed: "Tercatat — hinge ini dihitung sebagai hal baru.",
+        confirmed: "Tercatat — titik ini dihitung sebagai hal baru.",
         wrong_hinge: "Tercatat sebagai salah sasaran. Ini jawaban yang lebih berguna.",
         already_knew: "Tercatat — benar tapi bukan hal baru. Dihitung gagal di sisi kebaruan.",
       },
       failed: "Gagal mencatat. Tidak ada yang tersimpan.",
-      altLabel: "Menurut kamu hinge-nya apa? (opsional)",
+      altLabel: "Menurut kamu apa yang paling rapuh? (opsional)",
       altPlaceholder: "mis. supplier bisa jalan langsung begitu volumenya terbukti",
       altSend: "Kirim",
       altThanks: "Koreksi tercatat.",
       privacy:
-        "Anonim: teks idemu tidak pernah dikirim — hanya sidik jari satu arah dari teks itu, verdict, bahasa, dan mode.",
+        "Tombol ini mengirim jawabanmu, koreksi kalau kamu tulis, kategori, bahasa, dan mode, ditambah dua kode pengenal untuk ide dan temuannya. Teks idemu tidak ikut dikirim.",
     },
   },
   modes: {
@@ -632,7 +647,7 @@ const id: Dictionary = {
     ],
     tips: [
       "Klise gagal generik difilter — analisis bagus selalu spesifik ke ide.",
-      "Single Point of Failure adalah inti emosional laporan.",
+      "Bagian terpenting laporan nanti: titik paling rapuh dari idemu.",
       "Node cascade harus rantai kausal, bukan daftar fitur.",
       "Skor ketahanan multi-dimensi — tidak digabung jadi satu angka.",
       "Sambil menunggu: asumsi mana yang membunuh ide ini jika salah?",
