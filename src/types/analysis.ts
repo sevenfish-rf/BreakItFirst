@@ -63,6 +63,15 @@ export type SpofPremise = {
   claim: string;
   basis: "stated" | "assumed";
   idea_quote?: string;
+  /** The condition that makes the SPOF fail, as opposed to how the idea works. */
+  is_break?: boolean;
+};
+
+/** E26 — a result the user reported (test, interview, sale), and its limits. */
+export type ReportedEvidence = {
+  idea_quote: string;
+  shows: string;
+  does_not_show: string;
 };
 
 export interface FailureAnalysis {
@@ -81,6 +90,8 @@ export interface FailureAnalysis {
   };
   summary: string;
   assumptions: string[];
+  /** Optional: absent when the idea reports no results, or before E26. */
+  reported_evidence?: ReportedEvidence[];
   single_point_of_failure: {
     component: string;
     confidence: ConfidenceBand;

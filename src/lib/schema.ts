@@ -84,6 +84,17 @@ export const failureAnalysisSchema = z.object({
     .array(z.string())
     .min(5, "assumptions must contain 5–10 items")
     .max(10, "assumptions must contain 5–10 items"),
+  /** E26 — malformed evidence is dropped, never a reason to fail a paid run. */
+  reported_evidence: z
+    .array(
+      z.object({
+        idea_quote: nonEmptyString,
+        shows: nonEmptyString,
+        does_not_show: nonEmptyString,
+      }),
+    )
+    .optional()
+    .catch(undefined),
   single_point_of_failure: z.object({
     component: nonEmptyString,
     confidence: confidenceBandSchema,
@@ -102,6 +113,7 @@ export const failureAnalysisSchema = z.object({
           claim: nonEmptyString,
           basis: z.enum(["stated", "assumed"]).catch("assumed"),
           idea_quote: optionalTrimmedString,
+          is_break: z.boolean().optional().catch(undefined),
         }),
       )
       .min(1)

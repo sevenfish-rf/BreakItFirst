@@ -13,7 +13,7 @@
  * why both are shown to the reader side by side.
  */
 
-import type { SpofPremise } from "@/types/analysis";
+import type { ReportedEvidence, SpofPremise } from "@/types/analysis";
 
 const MIN_QUOTE_WORDS = 2;
 
@@ -30,13 +30,39 @@ export function quoteIsInIdea(quote: string, idea: string): boolean {
   );
 }
 
+/**
+ * Check every quote. Then make sure the list also covers what makes the SPOF
+ * fail: on a real run it held only true facts about the plan, while the failure
+ * itself was assumed and went unmarked. If Pass 2 marked no break condition, the
+ * assumptions it linked to the SPOF stand in for it.
+ */
 export function verifyPremises(
   premises: SpofPremise[],
   idea: string,
+  linkedAssumptions: string[] = [],
 ): SpofPremise[] {
-  return premises.map(({ claim, basis, idea_quote }) =>
-    basis === "stated" && idea_quote && quoteIsInIdea(idea_quote, idea)
-      ? { claim, basis, idea_quote }
-      : { claim, basis: "assumed" },
+  const checked = premises.map(
+    ({ claim, basis, idea_quote, is_break }): SpofPremise => ({
+      claim,
+      ...(basis === "stated" && idea_quote && quoteIsInIdea(idea_quote, idea)
+        ? { basis, idea_quote }
+        : { basis: "assumed" }),
+      ...(is_break ? { is_break } : {}),
+    }),
   );
+  if (checked.some((p) => p.is_break || p.basis === "assumed")) return checked;
+  return [
+    ...checked,
+    ...linkedAssumptions.map(
+      (claim): SpofPremise => ({ claim, basis: "assumed", is_break: true }),
+    ),
+  ];
+}
+
+/** Keep only evidence whose quote is really in the idea. */
+export function verifyEvidence(
+  evidence: ReportedEvidence[],
+  idea: string,
+): ReportedEvidence[] {
+  return evidence.filter((e) => quoteIsInIdea(e.idea_quote, idea));
 }

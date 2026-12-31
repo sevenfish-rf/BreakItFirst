@@ -22,7 +22,7 @@ import {
 } from "@/lib/schema";
 import type { Category } from "@/lib/categories";
 import { deriveSpofAgreement, splitDraftWinner } from "@/lib/agreement";
-import { verifyPremises } from "@/lib/premises";
+import { verifyEvidence, verifyPremises } from "@/lib/premises";
 import {
   ceilingDisclosure,
   decideConfidenceCeiling,
@@ -631,9 +631,18 @@ export async function runFailureAnalysisPipeline(params: {
       if (spof.premises) {
         analysis.single_point_of_failure = {
           ...spof,
-          premises: verifyPremises(spof.premises, idea),
+          premises: verifyPremises(
+            spof.premises,
+            idea,
+            (spof.critical_assumption_indices ?? []).map(
+              (i) => analysis.assumptions[i],
+            ),
+          ),
         };
       }
+      const evidence = verifyEvidence(analysis.reported_evidence ?? [], idea);
+      if (evidence.length > 0) analysis.reported_evidence = evidence;
+      else delete analysis.reported_evidence;
     }
 
     // K3 — spof_candidates surfaces in BOTH modes (passed through from Pass 2
