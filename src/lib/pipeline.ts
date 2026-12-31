@@ -1,4 +1,5 @@
 import {
+  buildDeepPass1UserMessage,
   buildPass1UserMessage,
   buildPass15UserMessage,
   buildPass2UserMessage,
@@ -20,7 +21,7 @@ import {
   validateFailureAnalysis,
 } from "@/lib/schema";
 import type { Category } from "@/lib/categories";
-import { deriveSpofAgreement } from "@/lib/agreement";
+import { deriveSpofAgreement, splitDraftWinner } from "@/lib/agreement";
 import {
   ceilingDisclosure,
   decideConfidenceCeiling,
@@ -264,6 +265,8 @@ export async function runFailureAnalysisPipeline(params: {
   // ── Pass 1: freeform reasoning (×2 if deep) ─────────────────────────
   let reasoningA: string;
   let reasoningB: string | undefined;
+  /** Deep only: the winner each draft declared for itself. */
+  let draftWinners: (string | undefined)[] = [];
 
   try {
     if (deepAnalysis) {
@@ -285,7 +288,7 @@ export async function runFailureAnalysisPipeline(params: {
               },
               {
                 role: "user",
-                content: buildPass1UserMessage(idea, category, locale),
+                content: buildDeepPass1UserMessage(idea, category, locale),
               },
             ],
           }),
@@ -305,14 +308,17 @@ export async function runFailureAnalysisPipeline(params: {
               },
               {
                 role: "user",
-                content: buildPass1UserMessage(idea, category, locale),
+                content: buildDeepPass1UserMessage(idea, category, locale),
               },
             ],
           }),
         ),
       ]);
-      reasoningA = a;
-      reasoningB = b;
+      const draftA = splitDraftWinner(a);
+      const draftB = splitDraftWinner(b);
+      reasoningA = draftA.prose;
+      reasoningB = draftB.prose;
+      draftWinners = [draftA.winner, draftB.winner];
       logStage(`Pass 1 ×2 done (${stages.filter((s) => s.stage.startsWith("pass1")).map((s) => `${s.stage}=${s.ms}ms`).join(", ")})`);
     } else {
       logStage("Pass 1 starting…");
@@ -368,7 +374,7 @@ export async function runFailureAnalysisPipeline(params: {
     };
   }
 
-  if (deepAnalysis && reasoningB && !reasoningB.trim()) {
+  if (deepAnalysis && !reasoningB?.trim()) {
     warnings.push("Deep analysis draft B was empty; continuing with draft A only");
     reasoningB = undefined;
   }
@@ -689,22 +695,23 @@ export async function runFailureAnalysisPipeline(params: {
     }
 
     // E22/N8 — derive spof_agreement from the candidate evidence instead of
-    // trusting Pass 2's self-rating. The gate that matters: High now requires at
-    // least two DISTINCT candidate hinges, so "High agreement" over one claim
-    // worded twice — the dogfood tautology — is no longer reachable. `runs` and
-    // `candidate_spofs` stay as Pass 2 reported them; only the judgement and its
-    // reason become pipeline-authored. See agreement.ts for what it can't see.
+    // trusting Pass 2's self-rating. High requires both drafts to have declared
+    // the same winner, and at least two DISTINCT candidates considered. Only
+    // `candidate_spofs` stays as Pass 2 reported it; `runs` is the number of
+    // usable drafts we counted. See agreement.ts for what this can't see.
     if (analysis.self_consistency) {
       const sc = analysis.self_consistency;
       const derived = deriveSpofAgreement({
         candidateSpofs: sc.candidate_spofs ?? [],
         spofCandidateLabels: (analysis.spof_candidates ?? []).map((c) => c.label),
         winnerComponent: analysis.single_point_of_failure.component,
-        runs: sc.runs,
+        draftWinners,
+        runs: pass1Runs,
         modelClaim: sc.spof_agreement,
       });
       analysis.self_consistency = {
         ...sc,
+        runs: pass1Runs,
         spof_agreement: derived.level,
         reason: `${derived.reason} Limits: ${derived.limits.join("; ")}.`,
       };
@@ -719,6 +726,8 @@ export async function runFailureAnalysisPipeline(params: {
         distinctCandidates: derived.distinctCandidates,
         rawCandidates: derived.rawCandidates,
         paraphraseGroups: derived.paraphraseGroups.length,
+        draftWinners,
+        draftsMatch: derived.draftsMatch,
         winnerTraceable: derived.winnerTraceable,
       });
     }

@@ -9,10 +9,13 @@
  * cannot tell it apart from "two drafts examined different alternatives and
  * still converged". Today Pass 2 assigns that enum to itself.
  *
- * This module derives it from the candidate evidence instead, with one rule that
- * carries the whole fix: **High requires at least two DISTINCT candidate hinges.**
- * A single surviving candidate can never produce High again, however sure the
- * model sounded.
+ * This module derives it from evidence instead. High requires ALL of:
+ *   - both drafts named their own winner, and the two labels match;
+ *   - the selected hinge is that winner;
+ *   - at least two DISTINCT candidate hinges were considered.
+ * The first rule is the one that measures agreement. Candidate diversity alone
+ * does not: every draft lists three candidates, so counting them returned High
+ * even when the drafts picked different winners.
  *
  * WHAT THIS CANNOT DO — read before trusting the enum:
  *   1. Paraphrase collapse here is LEXICAL (shared content tokens). The dogfood
@@ -23,8 +26,9 @@
  *      not derivable: Pass 2 emits one merged structured report, so there are no
  *      per-draft resilience scores to diff. Getting them means running Pass 2
  *      per draft, i.e. doubling the most expensive call.
- *   3. Component match between drafts is approximated by "is the winning hinge
- *      traceable to the candidate pool", for the same reason.
+ *   3. For the same lexical reason, two winners that do not match may still be
+ *      one hinge in different words. That case is Medium ("not confirmed"), and
+ *      Low only when Pass 2 itself also reported Low.
  * Every one of these is reported in `limits` and surfaced in the reason string,
  * so the number is never presented as more than it is.
  */
@@ -72,6 +76,31 @@ export function collapseParaphrases(labels: string[]): string[][] {
   return groups;
 }
 
+/** Marker each Deep draft ends with, so its winner is read, not guessed. */
+export const DRAFT_WINNER_MARKER = "FINAL_SPOF:";
+
+const DRAFT_WINNER_LINE = /^[\s>*_`#-]*FINAL_SPOF[*_`]*\s*:(.*)$/i;
+
+/**
+ * Split a Deep Pass 1 draft into its prose and the winner it declared. The
+ * marker line is removed so later passes see the same prose shape as before.
+ * `winner` is undefined when the draft was cut short or ignored the marker.
+ */
+export function splitDraftWinner(draft: string): {
+  prose: string;
+  winner?: string;
+} {
+  let winner: string | undefined;
+  const kept = draft.split(/\r?\n/).filter((line) => {
+    const match = DRAFT_WINNER_LINE.exec(line);
+    if (!match) return true;
+    const label = match[1].replace(/^[\s*_`"“<]+|[\s*_`"”>.]+$/g, "");
+    if (label) winner = label;
+    return false;
+  });
+  return { prose: kept.join("\n").trim(), winner };
+}
+
 export type AgreementDerivation = {
   level: AgreementLevel;
   /** Distinct candidate hinges after paraphrase collapse — the gating number. */
@@ -80,7 +109,9 @@ export type AgreementDerivation = {
   rawCandidates: number;
   /** Clusters with more than one member: the same claim worded twice. */
   paraphraseGroups: string[][];
-  /** Is the winning hinge traceable to the candidate pool? (proxy for draft match) */
+  /** Do the two drafts' own winners match? Null when either one is unknown. */
+  draftsMatch: boolean | null;
+  /** Is the selected hinge one of the drafts' own winners? */
   winnerTraceable: boolean;
   /** Pipeline-authored prose for `self_consistency.reason`. */
   reason: string;
@@ -94,21 +125,27 @@ export function deriveSpofAgreement(params: {
   /** Top-level `spof_candidates` labels (E23), any verdict. */
   spofCandidateLabels: string[];
   winnerComponent: string;
+  /** The winner each Pass 1 draft declared for itself, in draft order. */
+  draftWinners: (string | undefined)[];
   /** Number of Pass 1 drafts that actually completed. */
   runs: number;
   /** What Pass 2 claimed, reported when it disagrees with the derivation. */
   modelClaim?: AgreementLevel;
 }): AgreementDerivation {
-  const { candidateSpofs, spofCandidateLabels, winnerComponent, runs, modelClaim } = params;
+  const { candidateSpofs, spofCandidateLabels, winnerComponent, draftWinners, runs, modelClaim } = params;
 
   const pool = [...candidateSpofs, ...spofCandidateLabels].map((s) => s.trim()).filter(Boolean);
   const groups = collapseParaphrases(pool);
   const distinctCandidates = groups.length;
   const paraphraseGroups = groups.filter((g) => g.length > 1);
-  const winnerTraceable = pool.some(
-    (label) =>
-      label === winnerComponent.trim() ||
-      labelOverlap(label, winnerComponent) >= PARAPHRASE_MIN_OVERLAP,
+  const sameHinge = (a: string, b: string) =>
+    a.trim().toLowerCase() === b.trim().toLowerCase() ||
+    labelOverlap(a, b) >= PARAPHRASE_MIN_OVERLAP;
+  const [winnerA, winnerB] = draftWinners.map((w) => w?.trim() || undefined);
+  const draftsMatch =
+    winnerA && winnerB ? sameHinge(winnerA, winnerB) : null;
+  const winnerTraceable = [winnerA, winnerB].some(
+    (w) => w !== undefined && sameHinge(w, winnerComponent),
   );
 
   const limits = [
@@ -122,15 +159,28 @@ export function deriveSpofAgreement(params: {
     level = "Low";
     why =
       "only one reasoning draft completed, so agreement was not measured — read this as unmeasured, not as disagreement";
+  } else if (draftsMatch === null) {
+    level = "Medium";
+    why =
+      "at least one draft did not state its own winning hinge, so the drafts could not be compared";
+  } else if (!draftsMatch) {
+    const picks = `the drafts chose different hinges ("${winnerA}" and "${winnerB}")`;
+    if (modelClaim === "Low") {
+      level = "Low";
+      why = picks;
+    } else {
+      level = "Medium";
+      why = `${picks}; they may describe one failure in different words, so agreement is not confirmed`;
+    }
   } else if (distinctCandidates <= 1) {
     level = "Medium";
     why = `${runs} drafts produced ${distinctCandidates} distinct candidate hinge after collapsing paraphrases, so convergence is not independent evidence`;
   } else if (!winnerTraceable) {
     level = "Medium";
-    why = `${distinctCandidates} distinct candidates across ${runs} drafts, but the selected hinge does not match any of them closely enough to trace`;
+    why = `both drafts chose "${winnerA}", but the final hinge is worded differently or was replaced during critique`;
   } else {
     level = "High";
-    why = `${distinctCandidates} distinct candidates across ${runs} drafts and the selected hinge is one of them`;
+    why = `both drafts chose the same hinge out of ${distinctCandidates} distinct candidates, and it is the one selected`;
   }
 
   const claimNote =
@@ -143,6 +193,7 @@ export function deriveSpofAgreement(params: {
     distinctCandidates,
     rawCandidates: pool.length,
     paraphraseGroups,
+    draftsMatch,
     winnerTraceable,
     reason: `Agreement ${level}: ${why}.${claimNote}`,
     limits,

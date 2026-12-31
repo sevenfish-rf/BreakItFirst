@@ -4,6 +4,7 @@ import {
 } from "@/lib/archetypes";
 import { CATEGORY_LENSES, type Category } from "@/lib/categories";
 import type { Locale } from "@/lib/i18n/types";
+import { DRAFT_WINNER_MARKER } from "@/lib/agreement";
 
 function languageDirective(locale: Locale): string {
   if (locale === "id") {
@@ -442,6 +443,22 @@ Final self-check before you stop:
 - Failure-mode bullets = cascade consequences (no off-spine laundry list).
 - Likelihood = THIS pathway; no new numbers only in likelihood/velocity.
 - Stress test is not all-Maybe or all-Yes.`;
+}
+
+/**
+ * Deep only — Standard mode's Pass 1 prompt is unchanged. Each draft declares
+ * its winner on a parseable line so the pipeline can compare the two itself.
+ */
+export function buildDeepPass1UserMessage(
+  idea: string,
+  category: Category,
+  locale: Locale = "en",
+): string {
+  return `${buildPass1UserMessage(idea, category, locale)}
+
+After the full analysis, end with exactly one extra line that repeats the short
+label of the winning SPOF, unchanged:
+${DRAFT_WINNER_MARKER} <winning SPOF label>`;
 }
 
 export function buildPass2UserMessage(params: {
