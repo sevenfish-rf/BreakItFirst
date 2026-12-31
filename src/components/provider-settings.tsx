@@ -3,7 +3,7 @@
 /* eslint-disable react-hooks/set-state-in-effect --
    Intentional: the draft form state resets to `initial` when the modal opens. */
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Eye, EyeOff, Loader2, RefreshCw, X, Zap } from "lucide-react";
 import {
   DEFAULT_PROVIDER_SETTINGS,
@@ -14,6 +14,112 @@ import {
   clearProviderSettings,
 } from "@/lib/provider-settings";
 import { getOrCreateSessionId } from "@/lib/session";
+import { useLanguage } from "@/lib/i18n/context";
+import type { Locale } from "@/lib/i18n/types";
+
+type ModalCopy = {
+  subtitle: string;
+  close: string;
+  baseUrlHint: string;
+  apiKey: string;
+  apiKeyPlaceholder: string;
+  showKey: string;
+  hideKey: string;
+  fetchModels: string;
+  testConnection: string;
+  loading: string;
+  available: string;
+  filter: string;
+  noMatch: string;
+  usePass1: string;
+  usePass2: string;
+  pickHint: string;
+  pass1: string;
+  pass2: string;
+  modelPlaceholder: string;
+  privacy: string;
+  clear: string;
+  cancel: string;
+  save: string;
+  needBaseUrl: string;
+  fetchFailed: string;
+  loaded: (n: number, tested: boolean) => string;
+  emptyTested: string;
+  empty: string;
+  unreachable: string;
+};
+
+const COPY: Record<Locale, ModalCopy> = {
+  en: {
+    subtitle: "BYOK · models auto-load from",
+    close: "Close",
+    baseUrlHint:
+      "Root URL only (…/v1). Works with OpenAI, OpenRouter, Ollama, vLLM, LiteLLM, etc.",
+    apiKey: "API key (optional for local)",
+    apiKeyPlaceholder: "sk-… or leave empty for Ollama",
+    showKey: "Show API key",
+    hideKey: "Hide API key",
+    fetchModels: "Fetch models",
+    testConnection: "Test connection",
+    loading: "Talking to provider…",
+    available: "Available models",
+    filter: "Filter models…",
+    noMatch: "No models match filter.",
+    usePass1: "Use for Pass 1",
+    usePass2: "Use for Pass 2",
+    pickHint: "Click a model or use P1 / P2 shortcuts.",
+    pass1: "Pass 1 model (reasoning)",
+    pass2: "Pass 2 model (structuring)",
+    modelPlaceholder: "select or type model id",
+    privacy:
+      "Key is stored only in this browser. On analyze, it is proxied once through BreakItFirst to your provider — never written to a database. API key can be empty for local Ollama.",
+    clear: "Clear",
+    cancel: "Cancel",
+    save: "Save",
+    needBaseUrl: "Enter a base URL first.",
+    fetchFailed: "Failed to fetch models.",
+    loaded: (n, tested) =>
+      `Loaded ${n} models${tested ? " · connection OK" : ""}.`,
+    emptyTested:
+      "Connection OK, but model list is empty — type model ids manually.",
+    empty: "No models returned — type model ids manually.",
+    unreachable: "Could not reach BreakItFirst API (/api/models).",
+  },
+  id: {
+    subtitle: "Pakai API key sendiri · model dimuat dari",
+    close: "Tutup",
+    baseUrlHint:
+      "Cukup URL utamanya (…/v1). Bisa untuk OpenAI, OpenRouter, Ollama, vLLM, LiteLLM, dan sejenisnya.",
+    apiKey: "API key (opsional untuk lokal)",
+    apiKeyPlaceholder: "sk-… atau kosongkan untuk Ollama",
+    showKey: "Tampilkan API key",
+    hideKey: "Sembunyikan API key",
+    fetchModels: "Muat model",
+    testConnection: "Tes koneksi",
+    loading: "Menghubungi provider…",
+    available: "Model tersedia",
+    filter: "Cari model…",
+    noMatch: "Tidak ada model yang cocok.",
+    usePass1: "Pakai untuk Pass 1",
+    usePass2: "Pakai untuk Pass 2",
+    pickHint: "Klik model, atau pakai tombol P1 / P2.",
+    pass1: "Model Pass 1 (penalaran)",
+    pass2: "Model Pass 2 (penyusunan)",
+    modelPlaceholder: "pilih atau ketik id model",
+    privacy:
+      "API key hanya disimpan di browser ini. Saat analisis, key diteruskan sekali lewat BreakItFirst ke provider-mu dan tidak pernah ditulis ke database. Untuk Ollama lokal, API key boleh kosong.",
+    clear: "Hapus",
+    cancel: "Batal",
+    save: "Simpan",
+    needBaseUrl: "Isi base URL dulu.",
+    fetchFailed: "Gagal memuat model.",
+    loaded: (n, tested) =>
+      `${n} model dimuat${tested ? " · koneksi OK" : ""}.`,
+    emptyTested: "Koneksi OK, tapi daftar model kosong. Ketik id model manual.",
+    empty: "Tidak ada model yang dikembalikan. Ketik id model manual.",
+    unreachable: "Tidak bisa menghubungi API BreakItFirst (/api/models).",
+  },
+};
 
 type ProviderSettingsModalProps = {
   open: boolean;
@@ -34,6 +140,52 @@ export function ProviderSettingsModal({
   onClose,
   onSave,
 }: ProviderSettingsModalProps) {
+  const { locale } = useLanguage();
+  const c = COPY[locale] ?? COPY.en;
+  const cardRef = useRef<HTMLDivElement>(null);
+  const onCloseRef = useRef(onClose);
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  });
+
+  // Dialog behaviour: Escape closes, Tab stays inside, the page behind does
+  // not scroll, and focus returns to whatever opened it.
+  useEffect(() => {
+    if (!open) return;
+    const opener = document.activeElement as HTMLElement | null;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    cardRef.current?.focus();
+
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        onCloseRef.current();
+        return;
+      }
+      const card = cardRef.current;
+      if (e.key !== "Tab" || !card) return;
+      const items = card.querySelectorAll<HTMLElement>(
+        "button:not(:disabled), input:not(:disabled)",
+      );
+      const first = items[0];
+      const last = items[items.length - 1];
+      const at = document.activeElement;
+      if (e.shiftKey && (at === first || at === card)) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && at === last) {
+        e.preventDefault();
+        first.focus();
+      }
+    };
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.body.style.overflow = prevOverflow;
+      opener?.focus?.();
+    };
+  }, [open]);
+
   const [draft, setDraft] = useState<ProviderSettings>(initial);
   const [showKey, setShowKey] = useState(false);
   const [activePreset, setActivePreset] = useState<string>("openai");
@@ -66,7 +218,7 @@ export function ProviderSettingsModal({
       if (!draft.baseUrl.trim()) {
         setFetchState({
           status: "error",
-          message: "Enter a base URL first.",
+          message: c.needBaseUrl,
         });
         return;
       }
@@ -97,7 +249,7 @@ export function ProviderSettingsModal({
           setModels([]);
           setFetchState({
             status: "error",
-            message: data.message || "Failed to fetch models.",
+            message: data.message || c.fetchFailed,
           });
           return;
         }
@@ -109,10 +261,10 @@ export function ProviderSettingsModal({
           count: list.length,
           message:
             list.length > 0
-              ? `Loaded ${list.length} models${opts?.test ? " · connection OK" : ""}.`
+              ? c.loaded(list.length, opts?.test === true)
               : opts?.test
-                ? "Connection OK, but model list is empty — type model ids manually."
-                : "No models returned — type model ids manually.",
+                ? c.emptyTested
+                : c.empty,
         });
 
         // Auto-pick defaults if empty
@@ -130,11 +282,11 @@ export function ProviderSettingsModal({
         setModels([]);
         setFetchState({
           status: "error",
-          message: "Could not reach BreakItFirst API (/api/models).",
+          message: c.unreachable,
         });
       }
     },
-    [draft.baseUrl, draft.apiKey, draft.pass1Model, draft.pass2Model],
+    [draft.baseUrl, draft.apiKey, draft.pass1Model, draft.pass2Model, c],
   );
 
   // Auto-fetch when base URL + key settle (debounced), only while modal open
@@ -204,6 +356,8 @@ export function ProviderSettingsModal({
       }}
     >
       <div
+        ref={cardRef}
+        tabIndex={-1}
         role="dialog"
         aria-modal="true"
         aria-labelledby="provider-settings-title"
@@ -215,7 +369,7 @@ export function ProviderSettingsModal({
               AI Provider
             </h2>
             <p className="label" style={{ marginTop: 6 }}>
-              BYOK · models auto-load from{" "}
+              {c.subtitle}{" "}
               <code className="mono">/v1/models</code>
             </p>
           </div>
@@ -223,7 +377,7 @@ export function ProviderSettingsModal({
             type="button"
             className="icon-btn"
             onClick={onClose}
-            aria-label="Close"
+            aria-label={c.close}
           >
             <X size={15} strokeWidth={1.75} />
           </button>
@@ -261,14 +415,13 @@ export function ProviderSettingsModal({
               autoComplete="off"
             />
             <p style={{ fontSize: 11.5, color: "var(--ink-3)" }}>
-              Root URL only (…/v1). Works with OpenAI, OpenRouter, Ollama, vLLM,
-              LiteLLM, etc.
+              {c.baseUrlHint}
             </p>
           </div>
 
           <div className="ed-field">
             <label className="label" htmlFor="apiKey">
-              API key (optional for local)
+              {c.apiKey}
             </label>
             <div style={{ position: "relative" }}>
               <input
@@ -279,14 +432,14 @@ export function ProviderSettingsModal({
                 onChange={(e) =>
                   setDraft((prev) => ({ ...prev, apiKey: e.target.value }))
                 }
-                placeholder="sk-… or leave empty for Ollama"
+                placeholder={c.apiKeyPlaceholder}
                 autoComplete="off"
                 style={{ paddingRight: 44 }}
               />
               <button
                 type="button"
                 onClick={() => setShowKey((v) => !v)}
-                aria-label={showKey ? "Hide API key" : "Show API key"}
+                aria-label={showKey ? c.hideKey : c.showKey}
                 style={{
                   position: "absolute",
                   right: 6,
@@ -334,7 +487,7 @@ export function ProviderSettingsModal({
               ) : (
                 <RefreshCw size={13} strokeWidth={1.75} />
               )}
-              Fetch models
+              {c.fetchModels}
             </button>
             <button
               type="button"
@@ -348,7 +501,7 @@ export function ProviderSettingsModal({
               }
             >
               <Zap size={13} strokeWidth={1.75} />
-              Test connection
+              {c.testConnection}
             </button>
           </div>
 
@@ -366,21 +519,21 @@ export function ProviderSettingsModal({
           )}
           {fetchState.status === "loading" && (
             <p style={{ fontSize: 12.5, color: "var(--ink-3)" }}>
-              Talking to provider…
+              {c.loading}
             </p>
           )}
 
           {models.length > 0 && (
             <div className="ed-field">
               <label className="label" htmlFor="modelFilter">
-                Available models
+                {c.available}
               </label>
               <input
                 id="modelFilter"
                 className="ed-input"
                 value={modelFilter}
                 onChange={(e) => setModelFilter(e.target.value)}
-                placeholder="Filter models…"
+                placeholder={c.filter}
               />
               <div
                 style={{
@@ -400,7 +553,7 @@ export function ProviderSettingsModal({
                       color: "var(--ink-3)",
                     }}
                   >
-                    No models match filter.
+                    {c.noMatch}
                   </p>
                 ) : (
                   filteredModels.map((id, i) => (
@@ -440,7 +593,7 @@ export function ProviderSettingsModal({
                         type="button"
                         className="mono"
                         onClick={() => selectModel("pass1Model", id)}
-                        title="Use for Pass 1"
+                        title={c.usePass1}
                         style={{
                           flex: "none",
                           fontSize: 10,
@@ -459,7 +612,7 @@ export function ProviderSettingsModal({
                         type="button"
                         className="mono"
                         onClick={() => selectModel("pass2Model", id)}
-                        title="Use for Pass 2"
+                        title={c.usePass2}
                         style={{
                           flex: "none",
                           fontSize: 10,
@@ -479,7 +632,7 @@ export function ProviderSettingsModal({
                 )}
               </div>
               <p style={{ fontSize: 11.5, color: "var(--ink-3)" }}>
-                Click a model or use P1 / P2 shortcuts.
+                {c.pickHint}
               </p>
             </div>
           )}
@@ -493,7 +646,7 @@ export function ProviderSettingsModal({
           >
             <div className="ed-field">
               <label className="label" htmlFor="pass1Model">
-                Pass 1 model (reasoning)
+                {c.pass1}
               </label>
               <input
                 id="pass1Model"
@@ -503,13 +656,13 @@ export function ProviderSettingsModal({
                   setDraft((prev) => ({ ...prev, pass1Model: e.target.value }))
                 }
                 list="model-suggestions"
-                placeholder="select or type model id"
+                placeholder={c.modelPlaceholder}
                 autoComplete="off"
               />
             </div>
             <div className="ed-field">
               <label className="label" htmlFor="pass2Model">
-                Pass 2 model (structuring)
+                {c.pass2}
               </label>
               <input
                 id="pass2Model"
@@ -519,7 +672,7 @@ export function ProviderSettingsModal({
                   setDraft((prev) => ({ ...prev, pass2Model: e.target.value }))
                 }
                 list="model-suggestions"
-                placeholder="select or type model id"
+                placeholder={c.modelPlaceholder}
                 autoComplete="off"
               />
             </div>
@@ -541,9 +694,7 @@ export function ProviderSettingsModal({
               paddingTop: 14,
             }}
           >
-            Key is stored only in this browser. On analyze, it is proxied once
-            through BreakItFirst to your provider — never written to a database.
-            API key can be empty for local Ollama.
+            {c.privacy}
           </p>
         </div>
 
@@ -554,10 +705,10 @@ export function ProviderSettingsModal({
             onClick={handleClear}
             style={{ marginRight: "auto" }}
           >
-            Clear
+            {c.clear}
           </button>
           <button type="button" className="btn-ghost" onClick={onClose}>
-            Cancel
+            {c.cancel}
           </button>
           <button
             type="button"
@@ -565,7 +716,7 @@ export function ProviderSettingsModal({
             onClick={handleSave}
             disabled={!ready}
           >
-            Save
+            {c.save}
           </button>
         </div>
       </div>

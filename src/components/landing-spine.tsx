@@ -1,6 +1,7 @@
 "use client";
 
 import { motion, useReducedMotion, type Variants } from "framer-motion";
+import { useSyncExternalStore } from "react";
 import { useLanguage } from "@/lib/i18n/context";
 import type { Locale } from "@/lib/i18n/types";
 import s from "./landing-spine.module.css";
@@ -169,10 +170,20 @@ const T = {
   card: (i: number) => 1.25 + i * 0.12,
 };
 
+const noopSubscribe = () => () => {};
+
 export function LandingSpine() {
   const { locale } = useLanguage();
   const c = COPY[locale] ?? COPY.en;
-  const reduced = useReducedMotion() ?? false;
+  // The server can't know the visitor's motion preference, so hydrate with the
+  // animated markup and only then opt out. Reading it straight away left the
+  // vignettes stuck at the server's opacity 0 for reduced-motion visitors.
+  const hydrated = useSyncExternalStore(
+    noopSubscribe,
+    () => true,
+    () => false,
+  );
+  const reduced = (useReducedMotion() ?? false) && hydrated;
 
   return (
     <section className={s.spine} id="anatomy" aria-labelledby="spine-title">
@@ -276,6 +287,7 @@ export function LandingSpine() {
                     <p className={s.cardBody}>{b.body}</p>
                   </div>
                   <Vignette
+                    key={reduced ? "static" : "animated"}
                     branch={b}
                     delay={T.card(i)}
                     reduced={reduced}

@@ -11,12 +11,14 @@
    ============================================================ */
 
 :root {
+  /* fixed header height; page tops and anchor offsets are derived from it */
+  --nav-h: 68px;
   --bg: #F5F0EA;
   --bg-raised: #FAF6F0;
   --bg-inset: #FFFFFF;
   --ink: #1B1712;
   --ink-2: #57503F;
-  --ink-3: #8A8171;
+  --ink-3: #6E6656;
   --hair: #DFD6C8;
   --hair-soft: #E7E0D3;
   --signal: #1C4777;
@@ -42,6 +44,12 @@
   color-scheme: light;
 }
 
+@media (max-width: 1039.98px) {
+  :root {
+    --nav-h: 60px;
+  }
+}
+
 html.dark {
   --bg: #080708;
   --bg-raised: #121013;
@@ -50,7 +58,7 @@ html.dark {
   --bg-switch-track: #1A171C;
   --ink: #F5EFE6;
   --ink-2: #BDB09E;
-  --ink-3: #7E7363;
+  --ink-3: #978B79;
   --hair: #2A232D;
   --hair-soft: #201A23;
   --signal: #E86A48;
@@ -105,6 +113,23 @@ body {
      that it looks light than smeared. */
   font-synthesis-weight: none;
   transition: background .45s var(--ease), color .45s var(--ease);
+}
+
+/* Keyboard focus only. Zero specificity, so components with their own
+   focus style (inputs, .btn-tool, feedback buttons) keep it. */
+:where(a, button, summary, select, [role="button"]):focus-visible {
+  outline: 2px solid var(--signal);
+  outline-offset: 3px;
+}
+
+/* iOS zooms the page into any field under 16px */
+@media (max-width: 640px) {
+
+  .ed-input,
+  .ed-input.mono,
+  .select-wrap select {
+    font-size: 16px !important;
+  }
 }
 
 ::selection {
@@ -271,6 +296,7 @@ body {
 }
 
 .icon-btn {
+  flex: none;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -343,7 +369,7 @@ html.dark .theme-toggle .moon {
    HERO
    ============================================================ */
 .hero {
-  padding: clamp(56px, 9vw, 110px) 0 clamp(36px, 5vw, 60px);
+  padding: calc(var(--nav-h) + clamp(36px, 6vw, 76px)) 0 clamp(36px, 5vw, 60px);
   position: relative;
   overflow: hidden;
 }
@@ -705,6 +731,7 @@ html.dark .analyze-btn {
 }
 
 .console-note .count {
+  white-space: nowrap;
   font-family: var(--mono);
   font-size: 11px;
   color: var(--ink-3);
@@ -857,7 +884,7 @@ html.dark .analyze-btn {
    REPORT
    ============================================================ */
 .report {
-  padding: clamp(24px, 4vw, 48px) 0 clamp(72px, 9vw, 120px);
+  padding: calc(var(--nav-h) + clamp(20px, 3vw, 36px)) 0 clamp(72px, 9vw, 120px);
 }
 
 .report-masthead {
@@ -1693,7 +1720,8 @@ html.dark .btn-tool--primary {
   position: relative;
   height: 8px;
   border-radius: 99px;
-  margin: 34px 0 10px;
+  /* room for .band-flag so it clears the section rule above */
+  margin: 56px 0 10px;
   background: linear-gradient(90deg, var(--hair-soft), var(--hair) 45%, var(--signal-wash-2) 75%, var(--signal-wash-2));
   overflow: visible;
 }
@@ -2657,8 +2685,8 @@ html.dark .fb-send {
 .modal-backdrop {
   position: fixed;
   inset: 0;
-  z-index: 80;
-  background: color-mix(in srgb, var(--ink) 42%, transparent);
+  z-index: 1100; /* above the fixed header */
+  background: rgba(12, 10, 8, .55);
   backdrop-filter: blur(4px);
   -webkit-backdrop-filter: blur(4px);
   display: flex;
@@ -2670,7 +2698,9 @@ html.dark .fb-send {
 .modal-card {
   width: 100%;
   max-width: 520px;
-  max-height: 90vh;
+  outline: none; /* focused on open, never by keyboard */
+  max-height: calc(100dvh - 40px);
+  overscroll-behavior: contain;
   overflow-y: auto;
   background: var(--bg-raised);
   border: 1px solid var(--hair);
@@ -2685,6 +2715,11 @@ html.dark .fb-send {
   gap: 16px;
   padding: 24px 26px 18px;
   border-bottom: 1px solid var(--hair-soft);
+  /* title/close and the save row stay reachable while the fields scroll */
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--bg-raised);
 }
 
 .modal-title {
@@ -2706,8 +2741,12 @@ html.dark .fb-send {
   align-items: center;
   justify-content: flex-end;
   gap: 10px;
-  padding: 18px 26px 24px;
+  padding: 16px 26px;
   border-top: 1px solid var(--hair-soft);
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  background: var(--bg-raised);
 }
 
 .ed-field {
@@ -3067,7 +3106,7 @@ html.dark .btn-solid {
 }
 
 .lp-hero {
-  padding: clamp(52px, 8vw, 100px) 0 clamp(44px, 6vw, 72px);
+  padding: calc(var(--nav-h) + clamp(36px, 5.5vw, 72px)) 0 clamp(44px, 6vw, 72px);
   overflow: hidden;
 }
 
@@ -3876,8 +3915,9 @@ html.dark .lps2-end svg {
   display: inline;
   background-repeat: no-repeat;
   background-size: 0% 100%;
-  padding: 2px 6px;
-  margin: 0 -2px;
+  /* equal and opposite: the wash bleeds out without indenting the text */
+  padding: 2px 4px;
+  margin: 0 -4px;
   border-radius: 4px;
   box-decoration-break: clone;
   -webkit-box-decoration-break: clone;
