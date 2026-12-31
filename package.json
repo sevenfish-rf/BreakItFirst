@@ -21,7 +21,8 @@
     "eval:provider-check": "tsx --tsconfig tsconfig.json eval/provider-check.ts",
     "eval:traces": "tsx --tsconfig tsconfig.json eval/read-traces.ts",
     "eval:feedback": "tsx --tsconfig tsconfig.json eval/read-feedback.ts",
-    "smoke:session": "tsx --tsconfig tsconfig.json scripts/smoke-session-resilience.ts"
+    "smoke:session": "tsx --tsconfig tsconfig.json scripts/smoke-session-resilience.ts",
+    "smoke:agreement": "tsx --tsconfig tsconfig.json scripts/smoke-spof-agreement.ts"
   },
   "dependencies": {
     "@gsap/react": "^2.1.2",

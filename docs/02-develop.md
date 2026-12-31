@@ -62,6 +62,7 @@ npm run lint
 | `npm run build` / `start` | Production |
 | `npm run lint` | ESLint |
 | `npm run smoke:session` | Jobs + history (no LLM) |
+| `npm run smoke:agreement` | Deep-mode SPOF agreement against a local stub (no LLM) |
 | `npm run eval:assert-sample` | Schema smoke (no provider) |
 | `npm run eval:baseline` | Golden set via `BIF_*` |
 | `npm run eval:compare` | Diff scores |
