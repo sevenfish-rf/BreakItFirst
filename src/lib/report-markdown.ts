@@ -150,6 +150,17 @@ export function analysisToMarkdown(
     lines.push("");
   }
 
+  if (a.reported_evidence?.length) {
+    lines.push(h(3, id ? "Bukti yang kamu tulis" : "Evidence you wrote"));
+    lines.push("");
+    for (const e of a.reported_evidence) {
+      lines.push(`- "${esc(e.idea_quote)}"`);
+      lines.push(`  - ${id ? "Yang terlihat" : "Shows"}: ${esc(e.shows)}`);
+      lines.push(`  - ${id ? "Yang belum terbukti" : "Does not show"}: ${esc(e.does_not_show)}`);
+    }
+    lines.push("");
+  }
+
   // K3 — SPOF selection margin (both modes): winner vs runners-up
   if (a.spof_candidates && a.spof_candidates.some((c) => c.verdict === "rejected")) {
     lines.push(h(3, id ? "Kenapa titik ini yang dipilih" : "Why this hinge won"));

@@ -71,6 +71,9 @@ const STR = {
     premisesTitle: "What this conclusion rests on",
     premiseStated: "in your idea",
     premiseAssumed: "AI assumption",
+    evidenceTitle: "Evidence you wrote",
+    evidenceShows: "Shows:",
+    evidenceOpen: "Does not show:",
     marginTitle: "Why this hinge won",
     marginAside: "the runners-up, and why the winner beat them",
     winnerTag: "winner",
@@ -118,6 +121,9 @@ const STR = {
     premisesTitle: "Dasar kesimpulan ini",
     premiseStated: "ada di idemu",
     premiseAssumed: "asumsi AI",
+    evidenceTitle: "Bukti yang kamu tulis",
+    evidenceShows: "Yang terlihat:",
+    evidenceOpen: "Yang belum terbukti:",
     marginTitle: "Kenapa titik ini yang dipilih",
     marginAside: "kandidat lain, dan kenapa tidak dipilih",
     winnerTag: "dipilih",
@@ -641,6 +647,24 @@ export function AnalysisReport({
                     {p.idea_quote ? (
                       <p className="cand-mech">&ldquo;{p.idea_quote}&rdquo;</p>
                     ) : null}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
+          {analysis.reported_evidence?.length ? (
+            <div className="premises">
+              <p className="premises-title">{S.evidenceTitle}</p>
+              <ul className="margin-list">
+                {analysis.reported_evidence.map((e, i) => (
+                  <li className="cand-row" key={`${i}-${e.idea_quote.slice(0, 24)}`}>
+                    <span className="cand-label">&ldquo;{e.idea_quote}&rdquo;</span>
+                    <p className="cand-mech">
+                      {S.evidenceShows} {e.shows}
+                    </p>
+                    <p className="cand-mech">
+                      {S.evidenceOpen} {e.does_not_show}
+                    </p>
                   </li>
                 ))}
               </ul>

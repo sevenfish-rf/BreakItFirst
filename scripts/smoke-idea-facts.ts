@@ -1,6 +1,7 @@
 /**
  * Smoke test for E25: facts under the SPOF and the confidence cap (no provider).
- * Uses the real KosBersih idea and claims from the 2026-12-31 Deep run.
+ * Uses the real KosBersih idea and claims from the 2026-12-31 Deep runs.
+ * E26: the break condition must be marked, and reported evidence is quote-checked.
  *
  * Run: npm run smoke:facts
  */
@@ -35,8 +36,13 @@ const base = {
   failure_velocity: { band: "Medium", reason: text },
 };
 
-type Case = { name: string; premises: unknown; confidence?: string; expect: string; assumed?: number; mentions?: RegExp };
+type Case = { name: string; premises: unknown; critical?: number[]; evidence?: unknown; evidenceKept?: number; confidence?: string; expect: string; assumed?: number; mentions?: RegExp };
 const cases: Case[] = [
+  { name: "only plan facts listed → linked assumption is added and marked", premises: [stated], critical: [1], expect: "Medium", assumed: 1, mentions: /Wawancara kamar kos 1"/ },
+  { name: "break condition already reported in the idea → High stays", premises: [{ ...stated, is_break: true }], critical: [1], expect: "High", assumed: 0 },
+  { name: "evidence with a real quote is kept, a fake one dropped", premises: [stated], expect: "High", assumed: 0, evidenceKept: 1,
+    evidence: [{ idea_quote: "9 orang bilang tertarik, tapi belum ada yang membayar", shows: "x", does_not_show: "y" }, { idea_quote: "3 orang sudah membayar", shows: "x", does_not_show: "y" }] },
+  { name: "malformed evidence never fails the run", premises: [stated], expect: "High", assumed: 0, evidence: [{ shows: 1 }] },
   { name: "every fact quoted → High stays", premises: [stated], expect: "High", assumed: 0 },
   { name: "invented fact → Medium, and the reason names it", premises: [stated, upfront], expect: "Medium", assumed: 1, mentions: /Residents must pay upfront"/ },
   { name: "fake quote → downgraded to assumption", premises: [{ ...upfront, basis: "stated", idea_quote: "Pelanggan membayar di muka" }], expect: "Medium", assumed: 1 },
@@ -53,8 +59,8 @@ async function main() {
     req.on("data", (c) => (raw += c));
     req.on("end", () => {
       const structured = Boolean(JSON.parse(raw).response_format);
-      const spof = { component: "Interview interest is untested", confidence: current.confidence ?? "High", confidence_reason: text, explanation: text, premises: current.premises };
-      const content = structured ? JSON.stringify({ ...base, single_point_of_failure: spof }) : text;
+      const spof = { component: "Interview interest is untested", confidence: current.confidence ?? "High", confidence_reason: text, explanation: text, premises: current.premises, critical_assumption_indices: current.critical };
+      const content = structured ? JSON.stringify({ ...base, reported_evidence: current.evidence, single_point_of_failure: spof }) : text;
       res.setHeader("content-type", "application/json");
       res.end(JSON.stringify({ choices: [{ message: { content }, finish_reason: "stop" }] }));
     });
@@ -73,6 +79,7 @@ async function main() {
       const spof = r.analysis.single_point_of_failure;
       assert.equal(spof.confidence, current.expect, `${current.name}: ${spof.confidence_reason}`);
       assert.equal(spof.premises?.filter((p) => p.basis === "assumed").length, current.assumed, current.name);
+      assert.equal(r.analysis.reported_evidence?.length, current.evidenceKept, current.name);
       if (current.mentions) assert.match(spof.confidence_reason, current.mentions);
       console.log(`  ✓ ${current.name}`);
     }

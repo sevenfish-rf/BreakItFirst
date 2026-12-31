@@ -188,13 +188,19 @@ const IDEA_FACTS_DIRECTIVE = `
 FACTS VS ASSUMPTIONS (critical — overrides sharpness when they conflict):
 - A fact about how the idea works, or what has already happened, counts as a
   fact only if the idea text says it. Everything else is YOUR assumption.
-- Do not read more into the text than it says. A price does not tell when or how
-  payment is collected. Expressed interest does not tell whether a purchase was
-  offered. A named tool does not tell the workflow built around it.
-- Missing information is not evidence of failure. "Nobody has done X yet" shows
-  refusal only if the idea says they were asked to.
+- Do not read more into the text than it says. A named supplier does not tell
+  whether a contract exists. A launch date does not tell what is finished. A
+  named tool does not tell the workflow built around it.
+- Do not join separate statements into a new fact. A result from one group, place
+  or version says nothing about another one the idea mentions elsewhere, unless
+  the idea links them.
+- USE THE USER'S OWN EVIDENCE. If the idea reports results (tests, interviews,
+  sales, usage, complaints), discuss each one: what it shows and what it leaves
+  open. Weigh it when ranking SPOF candidates; if the winner does not rest on it,
+  say why. Ambiguous evidence is still evidence: state the ambiguity, do not
+  read it as proof of failure and do not drop the topic.
 - When the analysis needs something the idea does not state, word it as an
-  assumption every time ("if payment is due upfront…", "the idea does not say
+  assumption every time ("if there is no contract…", "the idea does not say
   whether…") and list it under hidden assumptions. Never restate it as fact in
   the summary, SPOF, cascade or reasons.
 - The SPOF label must not contain an unstated fact. If the strongest hinge works
@@ -300,16 +306,23 @@ Hard rules:
   0-based indexes into assumptions[], naming which assumption(s) this SPOF
   most directly depends on breaking. Pure linkage — no new claims. Omit if unclear.
   Prefer including when the prose links assumptions to the SPOF.
-- single_point_of_failure.premises: the 1–4 facts about the idea that the SPOF
-  needs to be true — how the idea works or what has already happened, not
-  predictions. Check each one against the ORIGINAL IDEA, not the analysis:
+- single_point_of_failure.premises: the 2–5 things that must be true for this
+  SPOF to happen. Include facts about how the idea works, and ALWAYS the break
+  condition itself: who or what fails to do what. Set is_break true on it.
+  Check each one against the ORIGINAL IDEA, not the analysis:
   - basis "stated": the idea says exactly this. idea_quote is then required:
     one continuous passage copied character for character from the idea, in the
     idea's own language, never translated, shortened or joined.
-  - basis "assumed": the idea does not say it, or says something weaker (e.g. a
-    price without when it is collected, interest without an offer to buy). Omit
-    idea_quote.
+  - basis "assumed": the idea does not say it, or says something weaker or about
+    a different group, place or step. Omit idea_quote. A break condition is
+    "stated" only if the idea reports that it has already happened.
   When unsure, use "assumed".
+- reported_evidence: every result the idea says was already observed (tests,
+  interviews, sales, usage, complaints). Read the ORIGINAL IDEA for these, even
+  if the analysis skipped them. Plans, prices and targets are not results. Each:
+  idea_quote (copied like above), shows (only what the quote says), and
+  does_not_show (the main thing it leaves open for this SPOF). This is the one
+  field allowed to go beyond the analysis. Use [] if the idea reports none.
 - If the analysis states as fact something the idea does not say, keep the point
   but word it as an assumption in every field.
 - cascade.nodes: prefer **8–10** objects (allowed 7–12), ordered. Each has:
@@ -360,14 +373,17 @@ JSON schema shape:
   },
   "summary": string,
   "assumptions": string[], // 5–10
+  "reported_evidence": [  // [] when the idea reports no results
+    { "idea_quote": string, "shows": string, "does_not_show": string }
+  ],
   "single_point_of_failure": {
     "component": string,
     "confidence": "Low" | "Medium" | "High" | "Very High",
     "confidence_reason": string,
     "explanation": string,
     "critical_assumption_indices"?: number[],  // 1–3, 0-based into assumptions
-    "premises": [  // 1–4, always emit
-      { "claim": string, "basis": "stated" | "assumed", "idea_quote"?: string }
+    "premises": [  // 2–5, always emit, at least one with is_break true
+      { "claim": string, "basis": "stated" | "assumed", "idea_quote"?: string, "is_break"?: boolean }
     ]
   },
   "cascade": {
@@ -482,6 +498,7 @@ Final self-check before you stop:
   and "founder already fears this #1?" depth search.
 - Did not invent absent tech/features then attack them.
 - Every fact under the SPOF is in the idea text, or is worded as an assumption.
+- Every result the user reported is discussed, with what it does not show.
 - One causal spine only (not three independent failures glued together).
 - SPOF is a mechanism, not vibe/competition/cash alone.
 - Cascade 8–10 steps, starts at internal hinge, middle steps idea-specific.
@@ -585,7 +602,8 @@ mentions — do not invent losing candidates that the prose does not contain.
 
 Compress into the JSON schema. Output ONLY JSON.
 Grounding reminder: every free-text field must be supported by the analysis
-prose above. If a detail is not in the prose, omit it — do not invent.
+prose above, except reported_evidence, which comes from the original idea. If a
+detail is not in the prose, omit it — do not invent.
 likelihood.reason must describe THIS pathway (SPOF+cascade), not overall startup odds.
 failure_modes must compress cascade consequences — not invent new independent risks.`;
 }
@@ -655,7 +673,8 @@ Self-check before finalizing:
 - "Do failure-mode bullets map to the cascade/SPOF (drop orphans)?"
 - "Does likelihood describe THIS pathway — not generic company-failure odds?"
 - "Did I invent any new numbers only in velocity/likelihood?"
-- "Which facts does the SPOF rest on, and where does the idea text say each one?"`;
+- "Which facts does the SPOF rest on, and where does the idea text say each one?"
+- "Did the draft skip a result the user reported, or stretch it to a group or channel it does not cover?"`;
 
 export function buildPass15UserMessage(params: {
   idea: string;
