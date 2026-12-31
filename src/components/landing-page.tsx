@@ -9,6 +9,7 @@ import { LandingFooter } from "@/components/landing-footer";
 import { LandingFaq } from "@/components/landing-faq";
 import { SmoothScroller } from "@/components/smooth-scroller";
 import { ScrollChoreography } from "@/components/scroll-choreography";
+import { AnchorScroll } from "@/components/anchor-scroll";
 import { ScrollHighlight } from "@/components/scroll-highlight";
 import { LanguageProvider, useLanguage } from "@/lib/i18n/context";
 import { ThemeProvider } from "@/lib/theme-context";
@@ -279,6 +280,7 @@ function LandingInner() {
       <LandingFooter />
       </SmoothScroller>
       <ScrollChoreography viewKey="landing-marketing" />
+      <AnchorScroll />
       <ScrollHighlight />
     </>
   );

@@ -1,10 +1,16 @@
 "use client";
 
+/* eslint-disable react-hooks/set-state-in-effect --
+   Intentional: the stored theme is read AFTER hydration so the first client
+   render matches the server. The inline script in layout.tsx has already set
+   the `dark` class by then, so the page itself never flashes. */
+
 import {
   createContext,
   useCallback,
   useContext,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useState,
   type ReactNode,
@@ -37,13 +43,18 @@ function readStoredMode(): ThemeMode {
 }
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
-  const [mode, setModeState] = useState<ThemeMode>(() =>
-    typeof window === "undefined" ? "light" : readStoredMode(),
-  );
+  const [mode, setModeState] = useState<ThemeMode>("light");
+  const [hydrated, setHydrated] = useState(false);
+
+  // Layout effect: corrected before the browser paints the hydrated tree.
+  useLayoutEffect(() => {
+    setModeState(readStoredMode());
+    setHydrated(true);
+  }, []);
 
   useEffect(() => {
-    applyThemeToDocument(mode);
-  }, [mode]);
+    if (hydrated) applyThemeToDocument(mode);
+  }, [mode, hydrated]);
 
   const persist = useCallback((next: ThemeMode) => {
     try {

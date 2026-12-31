@@ -1,0 +1,384 @@
+/* Site header: full-width bar on the page grid + menu sheet under 1040px.
+   Height comes from --nav-h (globals.css), which page tops also read. */
+
+.bar {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 1000;
+  height: var(--nav-h);
+  background: color-mix(in srgb, var(--bg) 90%, transparent);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border-bottom: 1px solid var(--hair);
+  transition: background .45s var(--ease), border-color .45s var(--ease);
+}
+
+.bar[data-open="true"] {
+  background: var(--bg);
+}
+
+.inner {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  height: 100%;
+}
+
+/* brand */
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  color: var(--ink);
+  text-decoration: none;
+  flex: none;
+}
+
+.brandMark {
+  flex: none;
+  transition: transform .3s var(--ease);
+}
+
+.brandMark path:first-child {
+  stroke: var(--ink);
+}
+
+.brandMark path:last-child {
+  stroke: var(--signal);
+}
+
+.brand:hover .brandMark {
+  transform: scale(1.08) rotate(-4deg);
+}
+
+.brandName {
+  font-family: var(--serif);
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: -.015em;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+/* desktop links: the marker rides on the bar's bottom rule */
+.links {
+  display: flex;
+  align-self: stretch;
+  gap: 4px;
+  margin-inline: auto;
+}
+
+.link {
+  position: relative;
+  display: flex;
+  align-items: center;
+  padding: 0 13px;
+  font-size: 14.5px;
+  font-weight: 500;
+  color: var(--ink-2);
+  text-decoration: none;
+  white-space: nowrap;
+  transition: color .2s var(--ease);
+}
+
+.link:hover,
+.link[aria-current] {
+  color: var(--ink);
+}
+
+.marker {
+  position: absolute;
+  left: 13px;
+  right: 13px;
+  bottom: -1px;
+  height: 2px;
+  background: var(--signal);
+}
+
+/* actions */
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+}
+
+.iconBtn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border: none;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--ink-2);
+  cursor: pointer;
+  transition: background .2s var(--ease), color .2s var(--ease);
+}
+
+.iconBtn:hover {
+  background: var(--hair-soft);
+  color: var(--ink);
+}
+
+.segment {
+  display: inline-flex;
+  padding: 3px;
+  border-radius: 10px;
+  background: var(--hair-soft);
+}
+
+.segmentOpt {
+  min-width: 36px;
+  height: 30px;
+  padding: 0 9px;
+  border: none;
+  border-radius: 7px;
+  background: transparent;
+  font-family: var(--sans);
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--ink-2);
+  cursor: pointer;
+  transition: background .2s var(--ease), color .2s var(--ease);
+}
+
+.segmentOpt:hover {
+  color: var(--ink);
+}
+
+.segmentOpt[aria-pressed="true"] {
+  background: var(--bg-inset);
+  color: var(--ink);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, .12);
+}
+
+html:global(.dark) .segmentOpt[aria-pressed="true"] {
+  background: var(--hair);
+}
+
+.provider {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+  padding: 0 13px;
+  border: 1px solid var(--hair);
+  border-radius: 10px;
+  background: var(--bg-raised);
+  font-family: var(--sans);
+  font-size: 13.5px;
+  font-weight: 550;
+  color: var(--ink);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: border-color .2s var(--ease);
+}
+
+.provider:hover {
+  border-color: var(--ink-3);
+}
+
+.dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--amber);
+  box-shadow: 0 0 0 3px var(--amber-wash);
+  animation: pulseDot 3s ease-in-out infinite;
+}
+
+.provider[data-ready="true"] .dot {
+  background: var(--calm);
+  box-shadow: 0 0 0 3px var(--calm-wash);
+}
+
+@keyframes pulseDot {
+  50% { opacity: .4; }
+}
+
+.cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 40px;
+  padding: 0 16px;
+  border-radius: 10px;
+  background: var(--ink);
+  color: var(--bg);
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background .2s var(--ease);
+}
+
+.cta:hover {
+  background: var(--signal);
+}
+
+.menuBtn {
+  display: none;
+}
+
+/* two strokes that cross into a close mark */
+.burger,
+.burger::before,
+.burger::after {
+  display: block;
+  width: 18px;
+  height: 1.6px;
+}
+
+.burger {
+  position: relative;
+}
+
+.burger::before,
+.burger::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  border-radius: 2px;
+  background: var(--ink);
+  transition: transform .25s var(--ease);
+}
+
+.burger::before {
+  transform: translateY(-3.5px);
+}
+
+.burger::after {
+  transform: translateY(3.5px);
+}
+
+.menuBtn[aria-expanded="true"] .burger::before {
+  transform: rotate(45deg);
+}
+
+.menuBtn[aria-expanded="true"] .burger::after {
+  transform: rotate(-45deg);
+}
+
+/* reading progress, drawn over the bottom rule */
+.progress {
+  position: absolute;
+  inset: auto 0 -1px;
+  height: 1px;
+  background: var(--signal);
+  transform-origin: left;
+  pointer-events: none;
+}
+
+/* menu sheet */
+.sheet {
+  position: fixed;
+  inset: var(--nav-h) 0 0;
+  z-index: 999;
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+  padding: 12px clamp(20px, 4vw, 56px) max(28px, env(safe-area-inset-bottom));
+  background: var(--bg);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.sheetLinks {
+  display: flex;
+  flex-direction: column;
+}
+
+.sheetLink {
+  display: flex;
+  align-items: center;
+  min-height: 60px;
+  border-bottom: 1px solid var(--hair-soft);
+  font-family: var(--serif);
+  font-size: 25px;
+  letter-spacing: -.01em;
+  line-height: 1.2;
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.sheetLink[aria-current] {
+  color: var(--signal);
+  font-style: italic;
+}
+
+.sheetPrefs {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.pref {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 15.5px;
+  color: var(--ink-2);
+}
+
+.sheet .segmentOpt {
+  height: 38px;
+  min-width: 64px;
+  font-size: 14px;
+}
+
+.sheetCta {
+  height: 52px;
+  margin-top: auto;
+  flex: none;
+  font-size: 16px;
+}
+
+@media (max-width: 1039.98px) {
+  .links,
+  .desktopOnly {
+    display: none;
+  }
+
+  .actions {
+    margin-left: auto;
+  }
+
+  .menuBtn {
+    display: inline-flex;
+    margin-right: -10px;
+  }
+
+  .iconBtn {
+    width: 44px;
+    height: 44px;
+  }
+
+  .provider {
+    height: 44px;
+  }
+}
+
+@media (max-width: 480px) {
+  .actions {
+    gap: 2px;
+  }
+
+  /* icon + status dot; the full label stays in aria-label */
+  .providerText {
+    display: none;
+  }
+}
+
+@media (max-width: 359.98px) {
+  .inner {
+    gap: 8px;
+  }
+
+  .brandName {
+    font-size: 17px;
+  }
+}

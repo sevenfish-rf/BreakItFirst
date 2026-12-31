@@ -17,7 +17,18 @@ export function SmoothScroller({ children }: { children: ReactNode }) {
   useGSAP(
     () => {
       // Disable on touch devices for better native mobile scrolling
-      if (ScrollTrigger.isTouch === 1) return;
+      if (ScrollTrigger.isTouch === 1) {
+        // Without a smoother nothing moves the fixed wrapper, so the page could
+        // not scroll at all. Put both layers back into normal document flow.
+        gsap.set(wrapperRef.current, {
+          position: "static",
+          overflow: "visible",
+          height: "auto",
+        });
+        gsap.set(contentRef.current, { clearProps: "transform,willChange" });
+        ScrollTrigger.refresh();
+        return;
+      }
 
       // Disable lagSmoothing so GSAP doesn't skip frames during scroll interpolation
       gsap.ticker.lagSmoothing(0);
