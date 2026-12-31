@@ -65,13 +65,14 @@ npm run lint
 | `npm run smoke:agreement` | Deep-mode SPOF agreement against a local stub (no LLM) |
 | `npm run eval:assert-sample` | Schema smoke (no provider) |
 | `npm run eval:baseline` | Golden set via `BIF_*` |
+| `npm run smoke:guards` | Rate limit + provider URL guard smoke (no API key) |
 | `npm run eval:compare` | Diff scores |
 | `npm run eval:baseline:ps1` | PowerShell helper |
 | `npm run eval:hinge-check` | Offline preflight for the stability run — fixture set + theme screen, no provider |
 | `npm run eval:stability` | Q10 — original vs `para`/`strip`/`flip` rewrite per fixture; auto verdict on **SPOF themes**, not the 48-pt score |
 | `npm run eval:traces` | Q12 — read `.breakitfirst-traces/` dumps (`BIF_TRACE=1`): hinge per draft + label drift |
 
-**Env:** not required for UI. Keys via browser BYOK, not stored server-side.  
+**Env:** not required for UI in dev; see *Server settings* below for production. Keys via browser BYOK, not stored server-side.  
 Eval only — required: `BIF_BASE_URL`, `BIF_API_KEY`, `BIF_PASS1_MODEL`,
 `BIF_PASS2_MODEL`. Optional: `BIF_LOCALE`, `BIF_ONLY`, `BIF_DEEP=1`,
 `BIF_CALL_TIMEOUT_MS`, `BIF_TRACE=1`, `BIF_TRACE_DIR`, and — stability only —
@@ -79,14 +80,23 @@ Eval only — required: `BIF_BASE_URL`, `BIF_API_KEY`, `BIF_PASS1_MODEL`,
 `BIF_STABILITY_GATE=1` (exit non-zero on any hinge shift).
 Canonical list: `eval/env.example` + `eval/README.md`.
 
-**Provider UI:** base URL, API key, Pass 1 / Pass 2 model. Presets: OpenAI, OpenRouter, Ollama (`http://127.0.0.1:11434/v1`), custom. Test → `POST /api/models`. SSRF guard on base URL.
+**Provider UI:** base URL, API key, Pass 1 / Pass 2 model. Presets: OpenAI, OpenRouter, Ollama (`http://127.0.0.1:11434/v1`), custom. Test → `POST /api/models`. SSRF guard on base URL (`lib/provider-network.ts`).
+
+### Server settings
+
+| Env | Default | Effect |
+|-----|---------|--------|
+| `BIF_ALLOW_PRIVATE_PROVIDERS` | on in dev, off in production | `1` allows provider URLs on localhost / LAN (Ollama, vLLM). Set it when running `npm start` on your own computer, **never** on a public server. Link-local and cloud metadata addresses stay blocked. |
+| `BIF_TRUSTED_PROXY_HOPS` | `1` on Vercel, else `0` | Number of reverse proxies that append to `X-Forwarded-For`. `0` = header ignored, all visitors share one rate limit. Do not set it higher than the real number, or the limit can be bypassed. |
+
+The guard also checks the address a hostname resolves to, connects to that same address, and refuses redirects.
 
 ### Browser storage
 
 | Key | Purpose |
 |-----|---------|
 | `breakitfirst.provider` | BYOK settings |
-| `breakitfirst.sessionId` | Rate-limit session |
+| `breakitfirst.sessionId` | Job reconnect / single-flight (not used for rate limits) |
 | `breakitfirst.locale` | `en` \| `id` |
 | `breakitfirst.theme` | Theme mode (`light` \| `dark`) |
 | `breakitfirst.draft.v1` | Form draft |
@@ -131,7 +141,7 @@ Pass 1 (+ archetypes)  [Deep: ×2]
   → Zod + soft-checks
 ```
 
-**Rate limits (in-memory, `lib/rate-limit.ts`):**
+**Rate limits (in-memory, per client IP; IPv6 per /64; `lib/rate-limit.ts`):**
 
 | Bucket | Limit | Window |
 |--------|------:|--------|
@@ -290,6 +300,7 @@ LLM:    Pass1 → Pass1.5 → Pass2 → Zod
 | Schema | `src/lib/schema.ts` |
 | Provider | `src/lib/provider-client.ts`, `provider-errors.ts` |
 | Rate limit | `src/lib/rate-limit.ts` |
+| Provider URL guard | `src/lib/provider-network.ts` |
 | Input gate | `src/lib/input-validation.ts` |
 | Reader wording | `src/lib/display-vocabulary.ts` — the only place enums, categories and archetypes become words; renderers never print them raw |
 | Draft / report | `src/lib/draft.ts`, `report-storage.ts`, `report-markdown.ts` |
